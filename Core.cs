@@ -90,6 +90,7 @@ namespace PoE
                 ui.IsRegistered = true;
                 ui.RegisteredTopArgb = saved.TopArgb;
                 ui.RegisteredBottomArgb = saved.BottomArgb;
+                ui.RegisteredSampleArgb = saved.SampleArgb.Length == 0 ? [] : [.. saved.SampleArgb];
             }
             else if (ui.IsRegistered)
             {
@@ -97,6 +98,7 @@ namespace PoE
                 {
                     TopArgb = ui.RegisteredTopArgb,
                     BottomArgb = ui.RegisteredBottomArgb,
+                    SampleArgb = ui.RegisteredSampleArgb is null ? [] : [.. ui.RegisteredSampleArgb],
                 };
             }
 

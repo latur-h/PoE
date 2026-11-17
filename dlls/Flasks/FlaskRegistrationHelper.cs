@@ -19,6 +19,7 @@ namespace PoE.dlls.Flasks
             flask.IsRegistered = false;
             flask.RegisteredTopArgb = 0;
             flask.RegisteredBottomArgb = 0;
+            flask.RegisteredSampleArgb = [];
         }
 
         public static string DescribeRegistration(UIFlask flask) =>

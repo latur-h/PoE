@@ -20,7 +20,7 @@ namespace PoE.dlls.Flasks.Base
             _timing = timing;
 
             ResolutionType resolution = InteropHelper.GetScreenResolution();
-            var (x, y) = GetCoordinates(resolution, percent);
+            var (x, y) = FlaskPoints.HpAt(resolution, percent);
 
             Color pixel = saved is not null ? saved.TopColor : InteropHelper.GetColorAt(x, y);
 
@@ -46,35 +46,6 @@ namespace PoE.dlls.Flasks.Base
             await Task.Delay(_timing.KeyPressDelay, cancellationToken).ConfigureAwait(false);
 
             Flask.LastUsed = DateTimeOffset.Now;
-        }
-
-        private (int x, int y) GetCoordinates(ResolutionType resolution, int percent)
-        {
-            int x = 0, y = 0;
-
-            switch (resolution)
-            {
-                case ResolutionType.UHD:
-                    x = 0;
-                    y = 0;
-                    break;
-                case ResolutionType.QHD:
-                    x = 150;
-                    y = (int)(1400 - ((1400 - 1175) * ((float)percent / 100)));
-                    break;
-                case ResolutionType.FullHD:
-                    x = 0;
-                    y = 0;
-                    break;
-                case ResolutionType.HD:
-                    x = 0;
-                    y = 0;
-                    break;
-                default:
-                    throw new NotSupportedException("Unsupported resolution type.");
-            }
-
-            return (x, y);
         }
     }
 }

@@ -442,7 +442,7 @@ namespace PoE
                 "Mouse movement speed when traveling between stash positions. Higher is faster. Does not change click or key timing.");
 
             SettingsHintHelper.Attach(toolTip_Settings, groupBox_FlaskSettings, label_FlaskRegisterKey, textBox_FlaskRegisterKey,
-                "Register in town with all effects off (2560×1440). HP/MP: snapshot threshold pixels. Utility/Tincture: snapshot top of flask only (full / effect off); bottom uses a fixed in-game color for effect or cooldown. Re-register after changing flask type or moving flasks.");
+                "Register in town with all effects off (2560×1440). HP/MP: snapshot threshold pixels. Utility: snapshot 10 points from the top center down toward the bottom center (full / effect off). Tincture: snapshot top only. Bottom uses a fixed in-game color for effect or cooldown. Re-register after changing flask type or moving flasks.");
             SettingsHintHelper.Attach(toolTip_Settings, groupBox_FlaskSettings, label_FlaskDrinkKey, textBox_FlaskDrinkKey,
                 "Hotkey to start the automatic flask drinking loop.");
             SettingsHintHelper.Attach(toolTip_Settings, groupBox_FlaskSettings, label_FlaskStopKey, textBox_FlaskStopKey,

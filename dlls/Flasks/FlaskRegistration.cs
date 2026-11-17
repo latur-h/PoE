@@ -6,6 +6,8 @@ namespace PoE.dlls.Flasks
 
         public int BottomArgb { get; init; }
 
+        public int[] SampleArgb { get; init; } = [];
+
         public static Color ToColor(int argb) => Color.FromArgb(argb);
 
         public Color TopColor => ToColor(TopArgb);

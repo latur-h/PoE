@@ -1,4 +1,5 @@
 ﻿using PoE.dlls.Automation;
+using PoE.dlls.Flasks;
 using PoE.dlls.InteropServices;
 using Poss.Win.Automation.Input;
 
@@ -11,6 +12,9 @@ namespace PoE.dlls.Flasks.Base
 
         private readonly InputSimulatorHost _inputHost;
         private readonly FlaskTiming _timing;
+        private readonly (int X, int Y)[] _samples;
+        private readonly Color[] _registered;
+        private readonly Color[] _live;
         private bool _isReady;
 
         public Utility(InputSimulatorHost inputHost, string key, int number, FlaskTiming timing, FlaskRegistration? saved = null)
@@ -19,30 +23,46 @@ namespace PoE.dlls.Flasks.Base
             _timing = timing;
 
             ResolutionType resolution = InteropHelper.GetScreenResolution();
-            var (x, y, x_bottom, y_bottom, offset) = GetCoordinates(resolution);
+            var (x, y, bottomX, bottomY) = FlaskPoints.UtilityAt(resolution, number);
+            _samples = FlaskPoints.UtilitySamples(resolution, number);
+            _registered = new Color[_samples.Length];
+            _live = new Color[_samples.Length];
 
-            number--;
-
-            Color top = saved is not null ? saved.TopColor : InteropHelper.GetColorAt(x + offset * number, y);
+            if (saved?.SampleArgb is { Length: > 0 } stored && stored.Length == _samples.Length)
+            {
+                for (int i = 0; i < stored.Length; i++)
+                    _registered[i] = FlaskRegistration.ToColor(stored[i]);
+            }
+            else
+            {
+                using var capture = new ScreenPixelCapture();
+                for (int i = 0; i < _samples.Length; i++)
+                    _registered[i] = capture.GetColorAt(_samples[i].X, _samples[i].Y);
+            }
 
             Flask = new Flask(
                 FlaskType.Utility,
-                x + offset * number,
+                x,
                 y,
-                x_bottom + offset * number,
-                y_bottom,
-                top,
+                bottomX,
+                bottomY,
+                _registered[0],
                 FlaskDualPixelReadiness.UtilityEffectBottomColor,
                 key);
         }
 
         public bool IsReady => _isReady;
 
-        public void UpdateReadiness(ScreenPixelCapture capture) =>
+        public void UpdateReadiness(ScreenPixelCapture capture)
+        {
+            for (int i = 0; i < _samples.Length; i++)
+                _live[i] = capture.GetColorAt(_samples[i].X, _samples[i].Y);
+
             _isReady = FlaskDualPixelReadiness.UtilityIsReady(
-                capture.GetColorAt(Flask.X, Flask.Y),
+                _live,
                 capture.GetColorAt(Flask.X_Bottom, Flask.Y_Bottom),
-                Flask.Top);
+                _registered);
+        }
 
         public async Task Drink(CancellationToken cancellationToken)
         {
@@ -58,47 +78,6 @@ namespace PoE.dlls.Flasks.Base
             await Task.Delay(_timing.KeyPressDelay, cancellationToken).ConfigureAwait(false);
 
             Flask.LastUsed = DateTimeOffset.Now;
-        }
-
-        private static (int x, int y, int x_bottom, int y_bottom, int offset) GetCoordinates(ResolutionType resolution)
-        {
-            int x = 0, y = 0, x_bottom = 0, y_bottom = 0, offset = 0;
-
-            switch (resolution)
-            {
-                case ResolutionType.UHD:
-                    x = 0;
-                    y = 0;
-                    x_bottom = 0;
-                    y_bottom = 0;
-                    offset = 61;
-                    break;
-                case ResolutionType.QHD:
-                    x = 441;
-                    x_bottom = 417;
-                    y = 1344;
-                    y_bottom = 1432;
-                    offset = 61;
-                    break;
-                case ResolutionType.FullHD:
-                    x = 0;
-                    x_bottom = 0;
-                    y = 0;
-                    y_bottom = 0;
-                    offset = 0;
-                    break;
-                case ResolutionType.HD:
-                    x = 0;
-                    x_bottom = 0;
-                    y = 0;
-                    y_bottom = 0;
-                    offset = 0;
-                    break;
-                default:
-                    throw new NotSupportedException("Unsupported resolution type.");
-            }
-
-            return (x, y, x_bottom, y_bottom, offset);
         }
     }
 }

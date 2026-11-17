@@ -18,5 +18,7 @@ namespace PoE.dlls.Settings
         public int RegisteredTopArgb { get; set; }
 
         public int RegisteredBottomArgb { get; set; }
+
+        public List<int> RegisteredSampleArgb { get; set; } = [];
     }
 }

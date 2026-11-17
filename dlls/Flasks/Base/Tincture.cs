@@ -1,4 +1,5 @@
 ﻿using PoE.dlls.Automation;
+using PoE.dlls.Flasks;
 using PoE.dlls.InteropServices;
 using Poss.Win.Automation.Input;
 
@@ -19,20 +20,18 @@ namespace PoE.dlls.Flasks.Base
             _timing = timing;
 
             ResolutionType resolution = InteropHelper.GetScreenResolution();
-            var coordinates = GetCoordinates(resolution);
-
-            number--;
+            var (x, y, bottomX, bottomY) = FlaskPoints.TinctureAt(resolution, number);
 
             Color top = saved is not null
                 ? saved.TopColor
-                : InteropHelper.GetColorAt(coordinates.x + coordinates.offset * number, coordinates.y);
+                : InteropHelper.GetColorAt(x, y);
 
             Flask = new Flask(
                 FlaskType.Tincture,
-                coordinates.x + coordinates.offset * number,
-                coordinates.y,
-                coordinates.x_bottom + coordinates.offset * number,
-                coordinates.y_bottom,
+                x,
+                y,
+                bottomX,
+                bottomY,
                 top,
                 FlaskDualPixelReadiness.TinctureCooldownBottomColor,
                 key);
@@ -60,47 +59,6 @@ namespace PoE.dlls.Flasks.Base
             await Task.Delay(_timing.KeyPressDelay, cancellationToken).ConfigureAwait(false);
 
             Flask.LastUsed = DateTimeOffset.Now;
-        }
-
-        private (int x, int y, int x_bottom, int y_bottom, int offset) GetCoordinates(ResolutionType resolution)
-        {
-            int x = 0, y = 0, x_bottom = 0, y_bottom = 0, offset = 0;
-
-            switch (resolution)
-            {
-                case ResolutionType.UHD:
-                    x = 0;
-                    x_bottom = 0;
-                    y = 0;
-                    y_bottom = 0;
-                    offset = 61;
-                    break;
-                case ResolutionType.QHD:
-                    x = 458;
-                    x_bottom = 417;
-                    y = 1326;
-                    y_bottom = 1432;
-                    offset = 61;
-                    break;
-                case ResolutionType.FullHD:
-                    x = 0;
-                    x_bottom = 0;
-                    y = 0;
-                    y_bottom = 0;
-                    offset = 0;
-                    break;
-                case ResolutionType.HD:
-                    x = 0;
-                    x_bottom = 0;
-                    y = 0;
-                    y_bottom = 0;
-                    offset = 0;
-                    break;
-                default:
-                    throw new NotSupportedException("Unsupported resolution type.");
-            }
-
-            return (x, y, x_bottom, y_bottom, offset);
         }
     }
 }
