@@ -9,16 +9,20 @@ namespace PoE.dlls.UI.Markdown
             .UseAdvancedExtensions()
             .Build();
 
-        public static string ToPreviewDocument(string? markdown)
+        public const string ContentElementId = "note-content";
+
+        public static string ToPreviewBody(string? markdown)
         {
             string source = markdown ?? string.Empty;
             if (string.IsNullOrWhiteSpace(source))
-                return BuildDocument("""<p class="empty-hint">Double-click to edit this note.</p>""");
+                return """<p class="empty-hint">Double-click to edit this note.</p>""";
 
             string withCopyChips = MarkdownCopyChipPreprocessor.ExpandCopyChips(source);
-            string body = Markdig.Markdown.ToHtml(withCopyChips, Pipeline);
-            return BuildDocument(body);
+            return Markdig.Markdown.ToHtml(withCopyChips, Pipeline);
         }
+
+        public static string ToPreviewDocument(string? markdown) =>
+            BuildDocument(ToPreviewBody(markdown));
 
         private static string BuildDocument(string bodyHtml)
         {
@@ -109,7 +113,9 @@ namespace PoE.dlls.UI.Markdown
                 </style>
                 </head>
                 <body>
+                <div id="{{ContentElementId}}">
                 {{bodyHtml}}
+                </div>
                 <script>
                 document.addEventListener('copy', function(e) {
                   const sel = window.getSelection();

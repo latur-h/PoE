@@ -52,16 +52,6 @@ namespace PoE.dlls.Style
             e.Graphics.Clear(StaticColors.BackGround);
         }
         protected override bool ShowFocusCues => false;
-
-        protected override CreateParams CreateParams
-        {
-            get
-            {
-                var cp = base.CreateParams;
-                cp.ExStyle |= 0x02000000;
-                return cp;
-            }
-        }
     }
 
 }

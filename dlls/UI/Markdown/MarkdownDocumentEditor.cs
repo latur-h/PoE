@@ -1,4 +1,8 @@
 using System.ComponentModel;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using PoE.dlls.Style;
 using PoE.dlls.UI.Markdown;
@@ -14,10 +18,27 @@ namespace PoE.dlls.UI.Markdown
         private readonly FlatTextBox _editor;
         private readonly Label _statusLabel;
 
+        // The WinForms wrapper only copies Visible into Controller.IsVisible from
+        // OnVisibleChanged. Hiding a tab or minimizing the form does not raise that,
+        // so the controller is updated directly.
+        private static readonly FieldInfo? ControllerField = typeof(WebView2).GetField(
+            "_coreWebView2Controller",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+
         private string _markdown = string.Empty;
+        private string? _renderedMarkdown;
         private bool _isEditing;
         private bool _webViewReady;
+        private bool _shellReady;
+        private bool _shellNavigating;
+        private bool _awaitingShell;
         private bool _exitEditScheduled;
+        private bool _updatingActivity;
+        private bool _suspendInFlight;
+        private int _contentGeneration;
+        private Form? _hostForm;
+        private TabControl? _hostTabs;
+        private FormWindowState _hostWindowState;
 
         public MarkdownDocumentEditor()
         {
@@ -120,10 +141,16 @@ namespace PoE.dlls.UI.Markdown
 
         public void RefreshPreview()
         {
-            if (!_webViewReady || _isEditing)
+            if (!_webViewReady || _isEditing || _preview.CoreWebView2 is null)
                 return;
 
-            _preview.CoreWebView2.NavigateToString(MarkdownHtmlRenderer.ToPreviewDocument(_markdown));
+            if (!_shellReady)
+            {
+                EnsureShell();
+                return;
+            }
+
+            ApplyPreviewContent();
         }
 
         public void AttachHints(ToolTip toolTip, string editorHint, string copyChipHint)
@@ -136,6 +163,32 @@ namespace PoE.dlls.UI.Markdown
 
         [DefaultValue(false)]
         public bool ReadOnly { get; set; }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            AttachHosts();
+        }
+
+        protected override void OnParentChanged(EventArgs e)
+        {
+            base.OnParentChanged(e);
+            AttachHosts();
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            UpdateWebViewActivity();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                DetachHosts();
+
+            base.Dispose(disposing);
+        }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
@@ -169,13 +222,85 @@ namespace PoE.dlls.UI.Markdown
                         HandlePreviewWebMessage(raw);
                 };
 
+                _preview.CoreWebView2.NavigationStarting += (_, args) =>
+                {
+                    if (_shellReady)
+                        args.Cancel = true;
+                };
+                _preview.CoreWebView2.NavigationCompleted += (_, args) => Preview_NavigationCompleted(args);
+
                 _webViewReady = true;
+                AttachHosts();
                 RefreshPreview();
+                UpdateWebViewActivity();
             }
             catch (Exception)
             {
                 _statusLabel.Text = "Preview unavailable — install WebView2 Runtime to render notes.";
             }
+        }
+
+        private void Preview_NavigationCompleted(CoreWebView2NavigationCompletedEventArgs args)
+        {
+            if (IsDisposed || !_awaitingShell)
+                return;
+
+            _awaitingShell = false;
+            _shellNavigating = false;
+            if (!args.IsSuccess)
+                return;
+
+            _shellReady = true;
+            _renderedMarkdown = null;
+            ApplyPreviewContent();
+            UpdateWebViewActivity();
+        }
+
+        private void EnsureShell()
+        {
+            if (_shellReady || _shellNavigating || _preview.CoreWebView2 is null)
+                return;
+
+            _shellNavigating = true;
+            _awaitingShell = true;
+            _preview.CoreWebView2.NavigateToString(MarkdownHtmlRenderer.ToPreviewDocument(_markdown));
+        }
+
+        private async void ApplyPreviewContent()
+        {
+            if (!_shellReady || _isEditing || IsDisposed || _preview.CoreWebView2 is null)
+                return;
+
+            if (string.Equals(_renderedMarkdown, _markdown, StringComparison.Ordinal))
+                return;
+
+            string markdown = _markdown;
+            string script = PreviewContentScript(MarkdownHtmlRenderer.ToPreviewBody(markdown));
+            int generation = ++_contentGeneration;
+            _renderedMarkdown = markdown;
+
+            try
+            {
+                await _preview.ExecuteScriptAsync(script);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or COMException or ObjectDisposedException)
+            {
+                if (generation == _contentGeneration)
+                    _renderedMarkdown = null;
+                return;
+            }
+
+            if (generation != _contentGeneration || IsDisposed)
+                return;
+
+            if (!ShouldRenderPreview())
+                SuspendPreview();
+        }
+
+        private static string PreviewContentScript(string bodyHtml)
+        {
+            string json = JsonSerializer.Serialize(bodyHtml);
+            return $"(()=>{{const n=document.getElementById('{MarkdownHtmlRenderer.ContentElementId}');if(n)n.innerHTML={json};}})()";
         }
 
         private void HandlePreviewWebMessage(string raw)
@@ -213,27 +338,188 @@ namespace PoE.dlls.UI.Markdown
 
         private void ShowEditorSurface()
         {
-            if (_surface.Controls.Contains(_preview))
-                _surface.Controls.Remove(_preview);
-
             _editor.Visible = true;
             _editor.Dock = DockStyle.Fill;
             _editor.BringToFront();
+            UpdateWebViewActivity();
         }
 
         private void ShowPreviewSurface()
         {
             _editor.Visible = false;
-
-            if (!_surface.Controls.Contains(_preview))
-            {
-                _surface.Controls.Add(_preview);
-                _preview.Dock = DockStyle.Fill;
-            }
-
-            _preview.Visible = true;
             _preview.Enabled = true;
             _preview.BringToFront();
+            UpdateWebViewActivity();
+        }
+
+        private void AttachHosts()
+        {
+            Form? form = FindForm();
+            TabControl? tabs = FindTabControl();
+            if (ReferenceEquals(form, _hostForm) && ReferenceEquals(tabs, _hostTabs))
+                return;
+
+            DetachHosts();
+            _hostForm = form;
+            _hostTabs = tabs;
+            if (_hostForm != null)
+            {
+                _hostWindowState = _hostForm.WindowState;
+                _hostForm.Resize += HostForm_Resize;
+                _hostForm.VisibleChanged += HostForm_VisibleChanged;
+            }
+
+            if (_hostTabs != null)
+                _hostTabs.SelectedIndexChanged += HostTabs_SelectedIndexChanged;
+
+            UpdateWebViewActivity();
+        }
+
+        private void DetachHosts()
+        {
+            if (_hostForm != null)
+            {
+                _hostForm.Resize -= HostForm_Resize;
+                _hostForm.VisibleChanged -= HostForm_VisibleChanged;
+                _hostForm = null;
+            }
+
+            if (_hostTabs != null)
+            {
+                _hostTabs.SelectedIndexChanged -= HostTabs_SelectedIndexChanged;
+                _hostTabs = null;
+            }
+        }
+
+        private TabControl? FindTabControl()
+        {
+            for (Control? control = Parent; control != null; control = control.Parent)
+            {
+                if (control is TabControl tabs)
+                    return tabs;
+            }
+
+            return null;
+        }
+
+        private TabPage? FindTabPage()
+        {
+            for (Control? control = Parent; control != null; control = control.Parent)
+            {
+                if (control is TabPage page)
+                    return page;
+            }
+
+            return null;
+        }
+
+        private void HostForm_Resize(object? sender, EventArgs e)
+        {
+            if (IsDisposed || _hostForm is null || _hostForm.WindowState == _hostWindowState)
+                return;
+
+            _hostWindowState = _hostForm.WindowState;
+            UpdateWebViewActivity();
+        }
+
+        private void HostForm_VisibleChanged(object? sender, EventArgs e)
+        {
+            if (!IsDisposed)
+                UpdateWebViewActivity();
+        }
+
+        private void HostTabs_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            if (!IsDisposed)
+                UpdateWebViewActivity();
+        }
+
+        private bool ShouldRenderPreview()
+        {
+            if (_isEditing || IsDisposed)
+                return false;
+
+            Form? form = _hostForm ?? FindForm();
+            if (form is null || !form.Visible || form.WindowState == FormWindowState.Minimized)
+                return false;
+
+            TabPage? page = FindTabPage();
+            TabControl? tabs = _hostTabs ?? page?.Parent as TabControl;
+            if (page != null && tabs != null && tabs.SelectedTab != page)
+                return false;
+
+            return true;
+        }
+
+        private void UpdateWebViewActivity()
+        {
+            if (_updatingActivity || !_webViewReady || IsDisposed || _preview.CoreWebView2 is null)
+                return;
+
+            _updatingActivity = true;
+            try
+            {
+                bool render = ShouldRenderPreview();
+                SetPreviewRendered(render);
+                if (render)
+                {
+                    if (_preview.CoreWebView2.IsSuspended)
+                        _preview.CoreWebView2.Resume();
+
+                    ApplyPreviewContent();
+                }
+                else
+                {
+                    SuspendPreview();
+                }
+            }
+            finally
+            {
+                _updatingActivity = false;
+            }
+        }
+
+        private void SetPreviewRendered(bool render)
+        {
+            if (ControllerField?.GetValue(_preview) is CoreWebView2Controller controller)
+            {
+                try
+                {
+                    controller.IsVisible = render;
+                }
+                catch (Exception ex) when (ex is COMException or InvalidOperationException or ObjectDisposedException)
+                {
+                }
+            }
+
+            if (_preview.Visible != render)
+                _preview.Visible = render;
+        }
+
+        private async void SuspendPreview()
+        {
+            if (_suspendInFlight || IsDisposed || !_webViewReady)
+                return;
+
+            CoreWebView2? core = _preview.CoreWebView2;
+            if (core is null || core.IsSuspended)
+                return;
+
+            _suspendInFlight = true;
+            try
+            {
+                await core.TrySuspendAsync();
+            }
+            catch (Exception ex) when (ex is COMException or InvalidOperationException or ObjectDisposedException)
+            {
+            }
+            finally
+            {
+                _suspendInFlight = false;
+            }
+
+            if (!IsDisposed && ShouldRenderPreview() && _preview.CoreWebView2 is { IsSuspended: true })
+                _preview.CoreWebView2.Resume();
         }
 
         private void ScheduleExitEditIfFocusLeft()
