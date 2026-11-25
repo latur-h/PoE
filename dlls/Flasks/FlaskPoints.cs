@@ -16,7 +16,7 @@ namespace PoE.dlls.Flasks
         {
             ResolutionType.UHD => new(0, 0, 0),
             ResolutionType.QHD => new(X: 150, EmptyY: 1400, FullY: 1175),
-            ResolutionType.FullHD => new(X: 115, EmptyY: 1070, FullY: 870),
+            ResolutionType.FullHD => new(HpMpEmptyColumns.Life.X, HpMpEmptyColumns.Life.EmptyY, HpMpEmptyColumns.Life.FullY),
             ResolutionType.HD => new(0, 0, 0),
             _ => throw new NotSupportedException("Unsupported resolution type."),
         };
@@ -25,7 +25,7 @@ namespace PoE.dlls.Flasks
         {
             ResolutionType.UHD => new(0, 0, 0),
             ResolutionType.QHD => new(X: 2400, EmptyY: 1420, FullY: 1180),
-            ResolutionType.FullHD => new(X: 1800, EmptyY: 1070, FullY: 870),
+            ResolutionType.FullHD => new(HpMpEmptyColumns.Mana.X, HpMpEmptyColumns.Mana.EmptyY, HpMpEmptyColumns.Mana.FullY),
             ResolutionType.HD => new(0, 0, 0),
             _ => throw new NotSupportedException("Unsupported resolution type."),
         };

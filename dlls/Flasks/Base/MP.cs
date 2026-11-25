@@ -12,6 +12,8 @@ namespace PoE.dlls.Flasks.Base
 
         private readonly InputSimulatorHost _inputHost;
         private readonly FlaskTiming _timing;
+        private readonly bool _matchEmptyColor;
+        private readonly int _emptyRgb;
         private bool _shouldDrink;
 
         public MP(InputSimulatorHost inputHost, string key, int percent, FlaskTiming timing, FlaskRegistration? saved = null)
@@ -22,15 +24,30 @@ namespace PoE.dlls.Flasks.Base
             ResolutionType resolution = InteropHelper.GetScreenResolution();
             var (x, y) = FlaskPoints.MpAt(resolution, percent);
 
-            Color pixel = saved is not null ? saved.TopColor : InteropHelper.GetColorAt(x, y);
+            Color pixel;
+            if (resolution == ResolutionType.FullHD)
+            {
+                _matchEmptyColor = true;
+                _emptyRgb = HpMpEmptyColumns.Mana.EmptyRgb(percent);
+                pixel = HpMpEmptyColumns.Mana.EmptyColor(percent);
+            }
+            else
+            {
+                pixel = saved is not null ? saved.TopColor : InteropHelper.GetColorAt(x, y);
+            }
 
             Flask = new Flask(FlaskType.MP, x, y, pixel, key);
         }
 
         public bool IsReady => true;
 
-        public void UpdateReadiness(ScreenPixelCapture capture) =>
-            _shouldDrink = capture.GetColorAt(Flask.X, Flask.Y) != Flask.Top;
+        public void UpdateReadiness(ScreenPixelCapture capture)
+        {
+            Color live = capture.GetColorAt(Flask.X, Flask.Y);
+            _shouldDrink = _matchEmptyColor
+                ? HpMpEmptyColumn.Matches(live, _emptyRgb)
+                : live != Flask.Top;
+        }
 
         public async Task Drink(CancellationToken cancellationToken)
         {
