@@ -9,25 +9,13 @@ namespace PoE.dlls.Gamble.Bulk
 
         public static Rectangle GetCellRectangle(GambleMapBulkSettings grid, Coordinates center)
         {
-            int halfW;
-            int halfH;
+            int halfW = 24;
+            int halfH = 24;
 
-            if (grid.HasCellStep)
+            if (GambleGridCalculator.TryGetCellStep(grid, out int stepX, out int stepY))
             {
-                halfW = Math.Max(4, grid.NextX / 2 - EdgeInset);
-                halfH = Math.Max(4, (grid.NextY > 0 ? grid.NextY : grid.NextX) / 2 - EdgeInset);
-            }
-            else if (grid.HasGridArea)
-            {
-                int left = Math.Min(grid.GridStart.X, grid.GridEnd.X);
-                int top = Math.Min(grid.GridStart.Y, grid.GridEnd.Y);
-                halfW = Math.Max(4, center.X - left - EdgeInset);
-                halfH = Math.Max(4, center.Y - top - EdgeInset);
-            }
-            else
-            {
-                halfW = 24;
-                halfH = 24;
+                halfW = Math.Max(4, stepX / 2 - EdgeInset);
+                halfH = Math.Max(4, stepY / 2 - EdgeInset);
             }
 
             return new Rectangle(center.X - halfW, center.Y - halfH, halfW * 2, halfH * 2);

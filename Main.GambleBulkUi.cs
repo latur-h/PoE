@@ -20,24 +20,18 @@ namespace PoE
         private Label? _label_GambleCellAnchor;
         private Button? _button_GambleCellAnchorRec;
         private FlatTextBox? _textBox_GambleCellAnchor;
-        private Label? _label_GambleNextX;
-        private FlatTextBox? _textBox_GambleNextX;
-        private Label? _label_GambleNextY;
-        private FlatTextBox? _textBox_GambleNextY;
-        private Button? _button_GambleNextCellRec;
+        private Label? _label_GambleCellEnd;
+        private Button? _button_GambleCellEndRec;
+        private FlatTextBox? _textBox_GambleCellEnd;
         private Label? _label_GambleRefreshDelay;
         private FlatTextBox? _textBox_GambleRefreshDelay;
         private CheckBox? _checkBox_BulkFastEmptyColor;
         private Label? _label_GambleEmptySlotsStatus;
         private Button? _button_GambleEmptySlotsRegister;
-        private Label? _label_GamblerGridPickKey;
-        private FlatTextBox? _textBox_GamblerGridPickKey;
-        private readonly GambleGridCapture _gambleGridCapture = new();
-        private System.Windows.Forms.Timer? _gambleGridCaptureTimer;
         private bool _bulkAnchorCaptureArmed;
         private bool _gambleTabUiReady;
         private bool _showGambleBulkPanel;
-        private bool _bulkNextCellCaptureArmed;
+        private bool _bulkLastCellCaptureArmed;
 
         private const int GambleBulkPanelHeight = 196;
         private const int GambleEmptyRegisterButtonWidth = 72;
@@ -129,45 +123,29 @@ namespace PoE
                 TextAlign = HorizontalAlignment.Center,
             };
 
-            _label_GambleNextX = new Label
+            _label_GambleCellEnd = new Label
             {
                 AutoSize = true,
                 Font = new Font("Segoe UI", 11F),
                 ForeColor = StaticColors.ForeGround,
-                Text = "Next X",
+                Text = "Last",
             };
 
-            _textBox_GambleNextX = new FlatTextBox
-            {
-                BackColor = Color.Transparent,
-                Font = new Font("Segoe UI", 12F),
-                Size = new Size(52, 30),
-                TextAlign = HorizontalAlignment.Center,
-            };
-
-            _label_GambleNextY = new Label
-            {
-                AutoSize = true,
-                Font = new Font("Segoe UI", 11F),
-                ForeColor = StaticColors.ForeGround,
-                Text = "Next Y",
-            };
-
-            _textBox_GambleNextY = new FlatTextBox
-            {
-                BackColor = Color.Transparent,
-                Font = new Font("Segoe UI", 12F),
-                Size = new Size(52, 30),
-                TextAlign = HorizontalAlignment.Center,
-            };
-
-            _button_GambleNextCellRec = new Button
+            _button_GambleCellEndRec = new Button
             {
                 Size = new Size(48, 30),
                 Text = "Rec",
                 Font = new Font("Segoe UI", 9F),
                 ForeColor = StaticColors.ButtonForeGround,
                 UseVisualStyleBackColor = true,
+            };
+
+            _textBox_GambleCellEnd = new FlatTextBox
+            {
+                BackColor = Color.Transparent,
+                Font = new Font("Segoe UI", 12F),
+                Size = new Size(100, 30),
+                TextAlign = HorizontalAlignment.Center,
             };
 
             _label_GambleRefreshDelay = new Label
@@ -212,22 +190,6 @@ namespace PoE
                 UseVisualStyleBackColor = true,
             };
 
-            _label_GamblerGridPickKey = new Label
-            {
-                AutoSize = true,
-                Font = new Font("Segoe UI", 12F),
-                ForeColor = StaticColors.ForeGround,
-                Text = "Grid",
-            };
-
-            _textBox_GamblerGridPickKey = new FlatTextBox
-            {
-                BackColor = Color.Transparent,
-                Font = new Font("Segoe UI", 12F),
-                Size = new Size(85, 30),
-                TextAlign = HorizontalAlignment.Center,
-            };
-
             _groupBox_GambleBulk.Controls.Add(_checkBox_BulkInventory);
             _groupBox_GambleBulk.Controls.Add(_checkBox_CorruptOnSuccess);
             _groupBox_GambleBulk.Controls.Add(_checkBox_CorruptEightMods);
@@ -237,11 +199,9 @@ namespace PoE
             _groupBox_GambleBulk.Controls.Add(_label_GambleCellAnchor);
             _groupBox_GambleBulk.Controls.Add(_button_GambleCellAnchorRec);
             _groupBox_GambleBulk.Controls.Add(_textBox_GambleCellAnchor);
-            _groupBox_GambleBulk.Controls.Add(_label_GambleNextX);
-            _groupBox_GambleBulk.Controls.Add(_textBox_GambleNextX);
-            _groupBox_GambleBulk.Controls.Add(_label_GambleNextY);
-            _groupBox_GambleBulk.Controls.Add(_textBox_GambleNextY);
-            _groupBox_GambleBulk.Controls.Add(_button_GambleNextCellRec);
+            _groupBox_GambleBulk.Controls.Add(_label_GambleCellEnd);
+            _groupBox_GambleBulk.Controls.Add(_button_GambleCellEndRec);
+            _groupBox_GambleBulk.Controls.Add(_textBox_GambleCellEnd);
             _groupBox_GambleBulk.Controls.Add(_label_GambleRefreshDelay);
             _groupBox_GambleBulk.Controls.Add(_textBox_GambleRefreshDelay);
             _groupBox_GambleBulk.Controls.Add(_checkBox_BulkFastEmptyColor);
@@ -249,11 +209,6 @@ namespace PoE
             _groupBox_GambleBulk.Controls.Add(_button_GambleEmptySlotsRegister);
             tabPage_Gamble.Controls.Add(_groupBox_GambleBulk);
             tabPage_Gamble.Controls.SetChildIndex(_groupBox_GambleBulk, 0);
-
-            groupBox_GambleSettings.Controls.Add(_label_GamblerGridPickKey);
-            groupBox_GambleSettings.Controls.Add(_textBox_GamblerGridPickKey);
-            _label_GamblerGridPickKey.Location = new Point(224, 78);
-            _textBox_GamblerGridPickKey.Location = new Point(224, 102);
 
             _checkBox_BulkInventory.CheckedChanged += (_, _) =>
             {
@@ -287,7 +242,7 @@ namespace PoE
                 _settings.Modifiers.MapBulk.FastEmptyColorCheck = _checkBox_BulkFastEmptyColor.Checked;
 
             _button_GambleCellAnchorRec.Click += (_, _) => ToggleBulkFirstCellCapture();
-            _button_GambleNextCellRec.Click += (_, _) => ToggleBulkNextCellCapture();
+            _button_GambleCellEndRec.Click += (_, _) => ToggleBulkLastCellCapture();
             _button_GambleEmptySlotsRegister.Click += (_, _) => RegisterBulkEmptySlots();
 
             _textBox_GambleCellAnchor._textBox.KeyUp += (_, _) =>
@@ -305,26 +260,23 @@ namespace PoE
                 }
             };
 
-            _textBox_GambleNextX._textBox.KeyUp += (_, _) => TryApplyBulkStepField(_textBox_GambleNextX, v => _settings.Modifiers.MapBulk.NextX = v, allowZero: false);
-            _textBox_GambleNextY._textBox.KeyUp += (_, _) => TryApplyBulkStepField(_textBox_GambleNextY, v => _settings.Modifiers.MapBulk.NextY = v, allowZero: true);
-            _textBox_GambleRefreshDelay!._textBox.KeyUp += (_, _) =>
-                TryApplyBulkStepField(_textBox_GambleRefreshDelay, v => _settings.Modifiers.MapBulk.RefreshDelayMs = v, allowZero: false);
-
-            _textBox_GamblerGridPickKey._textBox.KeyDown += (_, e) => e.SuppressKeyPress = true;
-            _textBox_GamblerGridPickKey._textBox.KeyUp += (_, e) =>
-                BindHotkeySetting("Gambler grid pick", ref _settings.Modifiers.GamblerGridPickKey, _textBox_GamblerGridPickKey, e.KeyCode);
-
-            _gambleGridCaptureTimer = new System.Windows.Forms.Timer { Interval = 50 };
-            _gambleGridCaptureTimer.Tick += (_, _) =>
+            _textBox_GambleCellEnd._textBox.KeyUp += (_, _) =>
             {
-                if (_gambleGridCapture.Poll(_settings.Modifiers.MapBulk))
+                if (TryParseCoordinateText(_textBox_GambleCellEnd._textBox.Text, out var coordinates))
                 {
-                    BulkEmptySlotHelper.ClearRegistrationIfStale(_settings.Modifiers.MapBulk);
+                    _settings.Modifiers.MapBulk.CellEnd = coordinates;
+                    _textBox_GambleCellEnd._textBox.ForeColor = StaticColors.ForeGround;
                     RefreshGambleBulkStatusLabel();
                     RefreshEmptySlotRegistrationLabel();
                 }
+                else
+                {
+                    _textBox_GambleCellEnd._textBox.ForeColor = Color.Red;
+                }
             };
-            _gambleGridCaptureTimer.Start();
+
+            _textBox_GambleRefreshDelay!._textBox.KeyUp += (_, _) =>
+                TryApplyBulkStepField(_textBox_GambleRefreshDelay, v => _settings.Modifiers.MapBulk.RefreshDelayMs = v, allowZero: false);
 
             LoadGambleBulkIntoUi();
         }
@@ -340,11 +292,9 @@ namespace PoE
                 || _label_GambleCellAnchor is null
                 || _button_GambleCellAnchorRec is null
                 || _textBox_GambleCellAnchor is null
-                || _label_GambleNextX is null
-                || _textBox_GambleNextX is null
-                || _label_GambleNextY is null
-                || _textBox_GambleNextY is null
-                || _button_GambleNextCellRec is null
+                || _label_GambleCellEnd is null
+                || _button_GambleCellEndRec is null
+                || _textBox_GambleCellEnd is null
                 || _label_GambleRefreshDelay is null
                 || _textBox_GambleRefreshDelay is null
                 || _checkBox_BulkFastEmptyColor is null
@@ -363,11 +313,9 @@ namespace PoE
             toolTip.SetToolTip(_label_GambleCellAnchor, GambleBulkHelp.Short.FirstCell);
             toolTip.SetToolTip(_button_GambleCellAnchorRec, GambleBulkHelp.Short.FirstCell);
             toolTip.SetToolTip(_textBox_GambleCellAnchor, GambleBulkHelp.Short.FirstCell);
-            toolTip.SetToolTip(_label_GambleNextX, GambleBulkHelp.Short.NextX);
-            toolTip.SetToolTip(_textBox_GambleNextX, GambleBulkHelp.Short.NextX);
-            toolTip.SetToolTip(_label_GambleNextY, GambleBulkHelp.Short.NextY);
-            toolTip.SetToolTip(_textBox_GambleNextY, GambleBulkHelp.Short.NextY);
-            toolTip.SetToolTip(_button_GambleNextCellRec, GambleBulkHelp.Short.NextCellRec);
+            toolTip.SetToolTip(_label_GambleCellEnd, GambleBulkHelp.Short.LastCell);
+            toolTip.SetToolTip(_button_GambleCellEndRec, GambleBulkHelp.Short.LastCell);
+            toolTip.SetToolTip(_textBox_GambleCellEnd, GambleBulkHelp.Short.LastCell);
             toolTip.SetToolTip(_label_GambleRefreshDelay, GambleBulkHelp.Short.RefreshDelay);
             toolTip.SetToolTip(_textBox_GambleRefreshDelay, GambleBulkHelp.Short.RefreshDelay);
             toolTip.SetToolTip(_checkBox_BulkFastEmptyColor, GambleBulkHelp.Short.FastEmptyColorCheck);
@@ -399,16 +347,13 @@ namespace PoE
             _comboBox_BrokenMapDisposition!.SelectedIndex = BrokenMapDispositionToIndex(bulk.BrokenMapDisposition);
             _textBox_GambleCellAnchor!._textBox.Text = $"{bulk.CellAnchor.X}, {bulk.CellAnchor.Y}";
             _textBox_GambleCellAnchor._textBox.ForeColor = StaticColors.ForeGround;
-            _textBox_GambleNextX!._textBox.Text = bulk.NextX.ToString();
-            _textBox_GambleNextX._textBox.ForeColor = StaticColors.ForeGround;
-            _textBox_GambleNextY!._textBox.Text = bulk.NextY.ToString();
-            _textBox_GambleNextY._textBox.ForeColor = StaticColors.ForeGround;
+            _textBox_GambleCellEnd!._textBox.Text = $"{bulk.CellEnd.X}, {bulk.CellEnd.Y}";
+            _textBox_GambleCellEnd._textBox.ForeColor = StaticColors.ForeGround;
             _textBox_GambleRefreshDelay!._textBox.Text = bulk.RefreshDelayMs.ToString();
             _textBox_GambleRefreshDelay._textBox.ForeColor = StaticColors.ForeGround;
             _checkBox_BulkFastEmptyColor!.Checked = bulk.FastEmptyColorCheck;
             BulkEmptySlotHelper.ClearRegistrationIfStale(bulk);
             RefreshEmptySlotRegistrationLabel();
-            InitHotkeySetting(ref _settings.Modifiers.GamblerGridPickKey, _textBox_GamblerGridPickKey!);
             RefreshGambleBulkStatusLabel();
         }
 
@@ -418,11 +363,6 @@ namespace PoE
                 return;
 
             _showGambleBulkPanel = _settings.Modifiers.GambleType is GambleType.Map or GambleType.MapExalt or GambleType.MapT17;
-
-            if (_label_GamblerGridPickKey is not null)
-                _label_GamblerGridPickKey.Visible = _showGambleBulkPanel;
-            if (_textBox_GamblerGridPickKey is not null)
-                _textBox_GamblerGridPickKey.Visible = _showGambleBulkPanel;
 
             if (!_gambleTabUiReady)
             {
@@ -440,23 +380,29 @@ namespace PoE
                 return;
 
             var bulk = _settings.Modifiers.MapBulk;
-            if (!bulk.HasGridArea)
+            if (bulk.CellAnchor.X <= 0 || bulk.CellAnchor.Y <= 0)
             {
-                _label_GambleGridStatus.Text = "Grid: press Grid hotkey, drag LMB over stash area";
+                _label_GambleGridStatus.Text = "Grid: Rec the top-left slot (First)";
+                RefreshEmptySlotRegistrationLabel();
+                return;
+            }
+
+            if (bulk.CellEnd.X <= 0 || bulk.CellEnd.Y <= 0)
+            {
+                _label_GambleGridStatus.Text = "Grid: Rec the bottom-right slot (Last)";
+                RefreshEmptySlotRegistrationLabel();
+                return;
+            }
+
+            if (!bulk.HasInventoryCorners)
+            {
+                _label_GambleGridStatus.Text = "Grid: Last must be below and to the right of First";
                 RefreshEmptySlotRegistrationLabel();
                 return;
             }
 
             int cells = GambleGridCalculator.BuildCellCenters(bulk).Count;
-            if (!bulk.IsConfigured)
-            {
-                string missing = !bulk.HasCellStep ? "set Next X / Next Y" : "pick First cell";
-                _label_GambleGridStatus.Text = $"Grid area set — {missing} ({cells} cells when ready)";
-                RefreshEmptySlotRegistrationLabel();
-                return;
-            }
-
-            _label_GambleGridStatus.Text = $"Grid ready: {cells} cells";
+            _label_GambleGridStatus.Text = $"Grid ready: {cells} cells (12×5)";
             RefreshEmptySlotRegistrationLabel();
         }
 
@@ -530,7 +476,7 @@ namespace PoE
                 return;
             }
 
-            StopBulkNextCellCapture();
+            StopBulkLastCellCapture();
             ClearCoordinateRecording();
             DisarmMacroCoordinateCapture();
             _bulkAnchorCaptureArmed = true;
@@ -548,33 +494,33 @@ namespace PoE
             _button_GambleCellAnchorRec.Text = "Rec";
         }
 
-        private void ToggleBulkNextCellCapture()
+        private void ToggleBulkLastCellCapture()
         {
-            if (_button_GambleNextCellRec is null)
+            if (_button_GambleCellEndRec is null)
                 return;
 
-            if (_bulkNextCellCaptureArmed)
+            if (_bulkLastCellCaptureArmed)
             {
-                StopBulkNextCellCapture();
+                StopBulkLastCellCapture();
                 return;
             }
 
             StopBulkFirstCellCapture();
             ClearCoordinateRecording();
             DisarmMacroCoordinateCapture();
-            _bulkNextCellCaptureArmed = true;
-            _button_GambleNextCellRec.ForeColor = Color.Red;
-            _button_GambleNextCellRec.Text = "...";
+            _bulkLastCellCaptureArmed = true;
+            _button_GambleCellEndRec.ForeColor = Color.Red;
+            _button_GambleCellEndRec.Text = "...";
         }
 
-        private void StopBulkNextCellCapture()
+        private void StopBulkLastCellCapture()
         {
-            if (_button_GambleNextCellRec is null)
+            if (_button_GambleCellEndRec is null)
                 return;
 
-            _bulkNextCellCaptureArmed = false;
-            _button_GambleNextCellRec.ForeColor = StaticColors.ButtonForeGround;
-            _button_GambleNextCellRec.Text = "Rec";
+            _bulkLastCellCaptureArmed = false;
+            _button_GambleCellEndRec.ForeColor = StaticColors.ButtonForeGround;
+            _button_GambleCellEndRec.Text = "Rec";
         }
 
         private bool TryApplyBulkAnchorCapture()
@@ -582,8 +528,8 @@ namespace PoE
             if (_bulkAnchorCaptureArmed)
                 return TryApplyBulkFirstCellCapture();
 
-            if (_bulkNextCellCaptureArmed)
-                return TryApplyBulkNextCellCapture();
+            if (_bulkLastCellCaptureArmed)
+                return TryApplyBulkLastCellCapture();
 
             return false;
         }
@@ -603,57 +549,23 @@ namespace PoE
             return true;
         }
 
-        private bool TryApplyBulkNextCellCapture()
+        private bool TryApplyBulkLastCellCapture()
         {
-            if (!_bulkNextCellCaptureArmed || _textBox_GambleNextX is null || _textBox_GambleNextY is null)
+            if (!_bulkLastCellCaptureArmed || _textBox_GambleCellEnd is null)
                 return false;
 
+            var coordinates = InteropHelper.GetMousePos();
             var anchor = _settings.Modifiers.MapBulk.CellAnchor;
-            if (anchor.X <= 0 || anchor.Y <= 0)
-            {
-                GamblerLog.Warn("Set the First cell before capturing the next map.");
-                StopBulkNextCellCapture();
-                return true;
-            }
+            if (anchor.X > 0 && anchor.Y > 0 && (coordinates.X <= anchor.X || coordinates.Y <= anchor.Y))
+                GamblerLog.Warn("Last cell must be the bottom-right slot, below and to the right of First.");
 
-            var next = InteropHelper.GetMousePos();
-            int deltaX = next.X - anchor.X;
-            int deltaY = next.Y - anchor.Y;
-            if (deltaX == 0 && deltaY == 0)
-            {
-                GamblerLog.Warn("Next map must be to the right or below the first cell.");
-                StopBulkNextCellCapture();
-                return true;
-            }
-
-            if (deltaX > 0)
-                _settings.Modifiers.MapBulk.NextX = deltaX;
-            if (deltaY > 0)
-                _settings.Modifiers.MapBulk.NextY = deltaY;
-            else if (deltaX > 0)
-                _settings.Modifiers.MapBulk.NextY = 0;
-            _textBox_GambleNextX._textBox.Text = _settings.Modifiers.MapBulk.NextX.ToString();
-            _textBox_GambleNextY._textBox.Text = _settings.Modifiers.MapBulk.NextY.ToString();
-            _textBox_GambleNextX._textBox.ForeColor = StaticColors.ForeGround;
-            _textBox_GambleNextY._textBox.ForeColor = StaticColors.ForeGround;
-            StopBulkNextCellCapture();
+            _settings.Modifiers.MapBulk.CellEnd = coordinates;
+            _textBox_GambleCellEnd._textBox.Text = $"{coordinates.X}, {coordinates.Y}";
+            _textBox_GambleCellEnd._textBox.ForeColor = StaticColors.ForeGround;
+            StopBulkLastCellCapture();
             RefreshGambleBulkStatusLabel();
             RefreshEmptySlotRegistrationLabel();
             return true;
-        }
-
-        private Task GamblerGridPick()
-        {
-            Invoke(() =>
-            {
-                ClearCoordinateRecording();
-                DisarmMacroCoordinateCapture();
-                StopBulkFirstCellCapture();
-                StopBulkNextCellCapture();
-                _gambleGridCapture.ArmRectangleCapture();
-            });
-
-            return Task.CompletedTask;
         }
 
         private static int BrokenMapDispositionToIndex(BulkMapBrokenDisposition disposition) =>

@@ -38,11 +38,8 @@ public class BulkMapHighlightBuilderTests
     {
         var grid = new GambleMapBulkSettings
         {
-            GridStart = new Coordinates(100, 100),
-            GridEnd = new Coordinates(500, 500),
             CellAnchor = new Coordinates(150, 150),
-            NextX = 60,
-            NextY = 60,
+            CellEnd = new Coordinates(150 + 11 * 60, 150 + 4 * 60),
         };
 
         Rectangle rect = GambleGridCellBounds.GetCellRectangle(grid, new Coordinates(210, 150));

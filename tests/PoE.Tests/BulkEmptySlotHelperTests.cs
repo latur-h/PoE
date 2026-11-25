@@ -1,4 +1,5 @@
 using PoE.dlls.Gamble.Bulk;
+using PoE.dlls.InteropServices;
 using PoE.dlls.Settings.Mods;
 using Xunit;
 
@@ -9,19 +10,8 @@ public class BulkEmptySlotHelperTests
     [Fact]
     public void IsRegistrationValid_requires_matching_grid_and_signatures()
     {
-        var bulk = new GambleMapBulkSettings
-        {
-            GridStart = new(100, 100),
-            GridEnd = new(200, 200),
-            CellAnchor = new(150, 150),
-            NextX = 50,
-            NextY = 0,
-            EmptySlotSignatures =
-            [
-                new BulkEmptySlotSignature { X = 150, Y = 150, Color = "#112233" },
-                new BulkEmptySlotSignature { X = 200, Y = 150, Color = "#445566" },
-            ],
-        };
+        var bulk = PlayerInventory();
+        bulk.EmptySlotSignatures = SignaturesFor(bulk);
 
         Assert.True(BulkEmptySlotHelper.IsRegistrationValid(bulk));
     }
@@ -29,19 +19,11 @@ public class BulkEmptySlotHelperTests
     [Fact]
     public void IsRegistrationValid_false_when_cell_count_differs()
     {
-        var bulk = new GambleMapBulkSettings
-        {
-            GridStart = new(140, 140),
-            GridEnd = new(160, 160),
-            CellAnchor = new(150, 150),
-            NextX = 50,
-            NextY = 0,
-            EmptySlotSignatures =
-            [
-                new BulkEmptySlotSignature { X = 150, Y = 150, Color = "#112233" },
-                new BulkEmptySlotSignature { X = 200, Y = 150, Color = "#445566" },
-            ],
-        };
+        var bulk = PlayerInventory();
+        bulk.EmptySlotSignatures =
+        [
+            new BulkEmptySlotSignature { X = 100, Y = 200, Color = "#112233" },
+        ];
 
         Assert.False(BulkEmptySlotHelper.IsRegistrationValid(bulk));
     }
@@ -49,19 +31,9 @@ public class BulkEmptySlotHelperTests
     [Fact]
     public void IsRegistered_requires_checkbox_and_valid_signatures()
     {
-        var bulk = new GambleMapBulkSettings
-        {
-            FastEmptyColorCheck = true,
-            GridStart = new(140, 140),
-            GridEnd = new(160, 160),
-            CellAnchor = new(150, 150),
-            NextX = 50,
-            NextY = 0,
-            EmptySlotSignatures =
-            [
-                new BulkEmptySlotSignature { X = 150, Y = 150, Color = "#112233" },
-            ],
-        };
+        var bulk = PlayerInventory();
+        bulk.FastEmptyColorCheck = true;
+        bulk.EmptySlotSignatures = SignaturesFor(bulk);
 
         Assert.True(BulkEmptySlotHelper.IsRegistered(bulk));
     }
@@ -69,21 +41,25 @@ public class BulkEmptySlotHelperTests
     [Fact]
     public void ClearRegistrationIfStale_removes_mismatched_signatures()
     {
-        var bulk = new GambleMapBulkSettings
-        {
-            GridStart = new(140, 140),
-            GridEnd = new(160, 160),
-            CellAnchor = new(150, 150),
-            NextX = 50,
-            NextY = 0,
-            EmptySlotSignatures =
-            [
-                new BulkEmptySlotSignature { X = 999, Y = 150, Color = "#112233" },
-            ],
-        };
+        var bulk = PlayerInventory();
+        bulk.EmptySlotSignatures =
+        [
+            new BulkEmptySlotSignature { X = 999, Y = 150, Color = "#112233" },
+        ];
 
         BulkEmptySlotHelper.ClearRegistrationIfStale(bulk);
 
         Assert.Empty(bulk.EmptySlotSignatures);
     }
+
+    private static GambleMapBulkSettings PlayerInventory() => new()
+    {
+        CellAnchor = new Coordinates(100, 200),
+        CellEnd = new Coordinates(100 + 11 * 40, 200 + 4 * 50),
+    };
+
+    private static List<BulkEmptySlotSignature> SignaturesFor(GambleMapBulkSettings bulk) =>
+        GambleGridCalculator.BuildCellCenters(bulk)
+            .Select(cell => new BulkEmptySlotSignature { X = cell.X, Y = cell.Y, Color = "#112233" })
+            .ToList();
 }

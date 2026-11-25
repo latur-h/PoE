@@ -123,20 +123,11 @@ namespace PoE.dlls.Gamble.Bulk
             GamblerLog.Info(GambleBulkHelp.Short.GridArea);
             if (_bulkGrid is not null)
             {
-                if (_bulkGrid.HasGridArea)
-                {
-                    int left = Math.Min(_bulkGrid.GridStart.X, _bulkGrid.GridEnd.X);
-                    int top = Math.Min(_bulkGrid.GridStart.Y, _bulkGrid.GridEnd.Y);
-                    int right = Math.Max(_bulkGrid.GridStart.X, _bulkGrid.GridEnd.X);
-                    int bottom = Math.Max(_bulkGrid.GridStart.Y, _bulkGrid.GridEnd.Y);
-                    GamblerLog.Info($"Grid area: ({left},{top}) → ({right},{bottom})");
-                }
-
                 if (_bulkGrid.CellAnchor.X > 0 || _bulkGrid.CellAnchor.Y > 0)
                     GamblerLog.Info($"First cell: {_bulkGrid.CellAnchor.X},{_bulkGrid.CellAnchor.Y}");
 
-                if (_bulkGrid.HasCellStep)
-                    GamblerLog.Info($"Step: Next X={_bulkGrid.NextX}, Next Y={_bulkGrid.NextY}");
+                if (_bulkGrid.CellEnd.X > 0 || _bulkGrid.CellEnd.Y > 0)
+                    GamblerLog.Info($"Last cell: {_bulkGrid.CellEnd.X},{_bulkGrid.CellEnd.Y}");
             }
 
             if (_corruptOnSuccess)

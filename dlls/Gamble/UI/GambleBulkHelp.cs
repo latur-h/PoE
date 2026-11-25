@@ -26,19 +26,13 @@ namespace PoE.dlls.Gamble.UI
                 "Already-corrupted maps are evaluated only — no orb slams. Failed rules are queued for stash.";
 
             public const string GridArea =
-                "Settings → Grid hotkey, then drag LMB from the first map slot corner to the last.";
+                "Player inventory is 12 wide by 5 high. Rec the center of the top-left slot and the center of the bottom-right slot.";
 
             public const string FirstCell =
-                "Center of the top-left map. Rec here, then F6 (Position hotkey).";
+                "Center of the top-left inventory slot. Rec here, then the Position hotkey.";
 
-            public const string NextX =
-                "Horizontal pixels between map centers (one column step).";
-
-            public const string NextY =
-                "Vertical pixels between map centers. Use 0 for a single row.";
-
-            public const string NextCellRec =
-                "Rec + F6 on the next map (right or below) to fill Next X / Next Y from the delta.";
+            public const string LastCell =
+                "Center of the bottom-right inventory slot. Same Rec and Position hotkey as First.";
 
             public const string RefreshDelay =
                 "Map-only wait after slams and orb drops before copying tooltip text. Separate from Settings → Delay. " +
@@ -85,25 +79,23 @@ namespace PoE.dlls.Gamble.UI
             "Useful when the grid contains maps you already corrupted manually or from a previous session.");
 
         public static GambleModeHelpSection DetailedGridArea() => new(
-            "Grid area",
-            "Defines the rectangle that contains all map slots.\r\n\r\n" +
-            "1. Assign the Grid hotkey in Settings → Gamble.\r\n" +
-            "2. Press it, then drag LMB from the top-left corner of the first map slot to the bottom-right corner of the last map slot.\r\n" +
-            "3. Direction of the drag does not matter.");
+            "Player inventory grid",
+            "Bulk runs the player inventory: 12 columns by 5 rows (60 slots).\r\n\r\n" +
+            "Sample two centers with the same Rec method:\r\n" +
+            "1. First — center of the top-left slot.\r\n" +
+            "2. Last — center of the bottom-right slot.\r\n\r\n" +
+            "Those two points are the corners of the grid. The other 58 centers are spaced evenly between them, 11 gaps across and 4 gaps down. Each slot keeps the same proportion.");
 
         public static GambleModeHelpSection DetailedFirstCell() => new(
             "First cell",
-            "Screen position of the center of the top-left map in the grid.\r\n\r\n" +
-            "Click Rec next to First, then press F6 (Position hotkey) while the cursor is on that map's center.\r\n" +
-            "This is the origin for placing every other cell.");
+            "Screen position of the center of the top-left inventory slot.\r\n\r\n" +
+            "Click Rec next to First, then press the Position hotkey while the cursor is on that slot's center.");
 
-        public static GambleModeHelpSection DetailedNextStep() => new(
-            "Next X / Next Y",
-            "Pixel distance between map centers when moving one column (Next X) or one row (Next Y).\r\n\r\n" +
-            "• Type values manually, or use the second Rec + F6 on the next map to the right or below — deltas are filled automatically.\r\n" +
-            "• Next X must be greater than 0.\r\n" +
-            "• Next Y may be 0 when maps are in a single row.\r\n\r\n" +
-            "Cell centers are: First + (column × Next X, row × Next Y), kept inside the grid area.");
+        public static GambleModeHelpSection DetailedLastCell() => new(
+            "Last cell",
+            "Screen position of the center of the bottom-right inventory slot.\r\n\r\n" +
+            "Click Rec next to Last, then press the Position hotkey while the cursor is on that slot's center. Same capture as First.\r\n\r\n" +
+            "Last must sit to the right of and below First. The grid is always 12 by 5 between those two centers.");
 
         public static GambleModeHelpSection DetailedBrokenMapHighlight() => new(
             "Broken maps — Highlight mode",

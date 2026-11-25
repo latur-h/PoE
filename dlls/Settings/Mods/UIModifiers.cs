@@ -9,7 +9,6 @@ namespace PoE.dlls.Settings.Mods
         public GambleType GambleType { get; set; } = GambleType.Alt;
 
         public string GetCoorinatesKey = "F6";
-        public string GamblerGridPickKey = "F9";
         public string GamblerStart = "F7";
         public string GamblerStop = "F8";
 

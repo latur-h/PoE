@@ -8,12 +8,10 @@ namespace PoE.Tests;
 public class GambleGridCalculatorTests
 {
     [Fact]
-    public void BuildCellCenters_returns_empty_when_grid_area_missing()
+    public void BuildCellCenters_returns_empty_when_last_cell_missing()
     {
         var grid = new GambleMapBulkSettings
         {
-            GridStart = new Coordinates(100, 100),
-            GridEnd = new Coordinates(100, 100),
             CellAnchor = new Coordinates(120, 130),
         };
 
@@ -21,59 +19,47 @@ public class GambleGridCalculatorTests
     }
 
     [Fact]
-    public void BuildCellCenters_builds_regular_grid_from_explicit_next_step()
+    public void BuildCellCenters_returns_empty_when_last_is_not_down_right_of_first()
     {
         var grid = new GambleMapBulkSettings
         {
-            GridStart = new Coordinates(100, 100),
-            GridEnd = new Coordinates(179, 179),
-            CellAnchor = new Coordinates(120, 120),
-            NextX = 40,
-            NextY = 40,
+            CellAnchor = new Coordinates(400, 400),
+            CellEnd = new Coordinates(200, 500),
         };
 
-        var cells = GambleGridCalculator.BuildCellCenters(grid);
-
-        Assert.Equal(4, cells.Count);
-        Assert.Contains(new Coordinates(120, 120), cells);
-        Assert.Contains(new Coordinates(160, 120), cells);
-        Assert.Contains(new Coordinates(120, 160), cells);
-        Assert.Contains(new Coordinates(160, 160), cells);
+        Assert.Empty(GambleGridCalculator.BuildCellCenters(grid));
     }
 
     [Fact]
-    public void BuildCellCenters_supports_single_row_when_next_y_is_zero()
+    public void BuildCellCenters_splits_player_inventory_into_12_by_5()
     {
         var grid = new GambleMapBulkSettings
         {
-            GridStart = new Coordinates(100, 100),
-            GridEnd = new Coordinates(219, 139),
-            CellAnchor = new Coordinates(120, 120),
-            NextX = 40,
-            NextY = 0,
+            CellAnchor = new Coordinates(100, 200),
+            CellEnd = new Coordinates(100 + 11 * 40, 200 + 4 * 50),
         };
 
         var cells = GambleGridCalculator.BuildCellCenters(grid);
 
-        Assert.Equal(3, cells.Count);
-        Assert.Contains(new Coordinates(120, 120), cells);
-        Assert.Contains(new Coordinates(160, 120), cells);
-        Assert.Contains(new Coordinates(200, 120), cells);
+        Assert.Equal(60, cells.Count);
+        Assert.Equal(new Coordinates(100, 200), cells[0]);
+        Assert.Equal(new Coordinates(100 + 3 * 40, 200 + 2 * 50), cells[2 * 12 + 3]);
+        Assert.Equal(new Coordinates(100 + 11 * 40, 200 + 4 * 50), cells[^1]);
     }
 
     [Fact]
-    public void BuildCellCenters_falls_back_to_anchor_insets_when_next_step_missing()
+    public void BuildCellCenters_hits_both_samples_when_span_is_not_divisible()
     {
         var grid = new GambleMapBulkSettings
         {
-            GridStart = new Coordinates(100, 100),
-            GridEnd = new Coordinates(179, 179),
-            CellAnchor = new Coordinates(120, 120),
+            CellAnchor = new Coordinates(10, 20),
+            CellEnd = new Coordinates(530, 210),
         };
 
         var cells = GambleGridCalculator.BuildCellCenters(grid);
 
-        Assert.Equal(4, cells.Count);
-        Assert.Contains(new Coordinates(160, 160), cells);
+        Assert.Equal(60, cells.Count);
+        Assert.Equal(new Coordinates(10, 20), cells[0]);
+        Assert.Equal(new Coordinates(530, 210), cells[^1]);
     }
 }

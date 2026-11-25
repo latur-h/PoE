@@ -26,7 +26,6 @@ namespace PoE
             _hotkeys.Register("Stop Drinking", StopDrinking, _settings.FlaskControls.StopKey);
 
             _hotkeys.Register("Gambler get coordinates", GamblerGetCoordinates, _settings.Modifiers.GetCoorinatesKey);
-            _hotkeys.Register("Gambler grid pick", GamblerGridPick, _settings.Modifiers.GamblerGridPickKey);
             _hotkeys.Register("Gambler start", GamblerStart, _settings.Modifiers.GamblerStart);
             _hotkeys.Register("Gambler stop", GamblerStop, _settings.Modifiers.GamblerStop);
 

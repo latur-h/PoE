@@ -52,7 +52,7 @@ namespace PoE.dlls.Gamble.Bulk
             IReadOnlyList<Coordinates> cells = GambleGridCalculator.BuildCellCenters(settings);
             if (cells.Count == 0)
             {
-                error = "Grid has no cells — check area, First cell, and Next X / Next Y.";
+                error = "Grid has no cells — pick First and Last on the player inventory.";
                 return false;
             }
 

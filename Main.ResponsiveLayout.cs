@@ -204,16 +204,12 @@ namespace PoE
                 if (_textBox_GambleCellAnchor is not null)
                     _textBox_GambleCellAnchor.Location = new Point(316, 22);
 
-                if (_label_GambleNextX is not null)
-                    _label_GambleNextX.Location = new Point(220, 58);
-                if (_textBox_GambleNextX is not null)
-                    _textBox_GambleNextX.Location = new Point(278, 54);
-                if (_label_GambleNextY is not null)
-                    _label_GambleNextY.Location = new Point(338, 58);
-                if (_textBox_GambleNextY is not null)
-                    _textBox_GambleNextY.Location = new Point(396, 54);
-                if (_button_GambleNextCellRec is not null)
-                    _button_GambleNextCellRec.Location = new Point(454, 54);
+                if (_label_GambleCellEnd is not null)
+                    _label_GambleCellEnd.Location = new Point(220, 58);
+                if (_button_GambleCellEndRec is not null)
+                    _button_GambleCellEndRec.Location = new Point(262, 54);
+                if (_textBox_GambleCellEnd is not null)
+                    _textBox_GambleCellEnd.Location = new Point(316, 54);
                 if (_label_GambleRefreshDelay is not null)
                     _label_GambleRefreshDelay.Location = new Point(220, 88);
                 if (_textBox_GambleRefreshDelay is not null)

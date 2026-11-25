@@ -424,12 +424,7 @@ namespace PoE
             SettingsHintHelper.Configure(toolTip_Settings);
 
             SettingsHintHelper.Attach(toolTip_Settings, groupBox_GambleSettings, label_GamblerGetCoorinatesKey, textBox_GamblerGetCoordinatesKey,
-                "Hotkey to capture the mouse position for the active Rec slot on the Orbs tab (items and orbs are shared across gamble modes).");
-            if (_label_GamblerGridPickKey is not null && _textBox_GamblerGridPickKey is not null)
-            {
-                SettingsHintHelper.Attach(toolTip_Settings, groupBox_GambleSettings, _label_GamblerGridPickKey, _textBox_GamblerGridPickKey,
-                    GambleBulkHelp.Short.GridArea + " Full details: Gamble tab → ? help.");
-            }
+                "Hotkey to capture the mouse position for the active Rec slot on the Orbs tab (items and orbs are shared across gamble modes). Also captures First and Last on the bulk inventory grid.");
             SettingsHintHelper.Attach(toolTip_Settings, groupBox_GambleSettings, label_GamblerStartKey, textBox_GamblerStartKey,
                 "Hotkey to start the selected gamble routine.");
             SettingsHintHelper.Attach(toolTip_Settings, groupBox_GambleSettings, label_GamblerStopKey, textBox_GamblerStopKey,
@@ -468,8 +463,6 @@ namespace PoE
             InitFlaskKey(_settings.Flasks["5"], textBox_Flask5);
 
             InitHotkeySetting(ref _settings.Modifiers.GetCoorinatesKey, textBox_GamblerGetCoordinatesKey);
-            if (_textBox_GamblerGridPickKey is not null)
-                InitHotkeySetting(ref _settings.Modifiers.GamblerGridPickKey, _textBox_GamblerGridPickKey);
             InitHotkeySetting(ref _settings.Modifiers.GamblerStart, textBox_GamblerStartKey);
             InitHotkeySetting(ref _settings.Modifiers.GamblerStop, textBox_GamblerStopKey);
 

@@ -5,96 +5,43 @@ namespace PoE.dlls.Gamble.Bulk
 {
     public static class GambleGridCalculator
     {
+        public const int InventoryColumns = 12;
+        public const int InventoryRows = 5;
+
         public static IReadOnlyList<Coordinates> BuildCellCenters(GambleMapBulkSettings grid)
         {
-            if (!grid.HasGridArea)
+            if (!grid.HasInventoryCorners)
                 return [];
 
-            int left = Math.Min(grid.GridStart.X, grid.GridEnd.X);
-            int top = Math.Min(grid.GridStart.Y, grid.GridEnd.Y);
-            int right = Math.Max(grid.GridStart.X, grid.GridEnd.X);
-            int bottom = Math.Max(grid.GridStart.Y, grid.GridEnd.Y);
+            int spanX = grid.CellEnd.X - grid.CellAnchor.X;
+            int spanY = grid.CellEnd.Y - grid.CellAnchor.Y;
+            int gapsX = InventoryColumns - 1;
+            int gapsY = InventoryRows - 1;
 
-            if (grid.CellAnchor.X <= 0 || grid.CellAnchor.Y <= 0)
-                return [];
-
-            if (grid.HasCellStep)
-                return BuildFromExplicitStep(grid, left, top, right, bottom);
-
-            return BuildFromAnchorInsets(grid, left, top, right, bottom);
-        }
-
-        private static List<Coordinates> BuildFromExplicitStep(
-            GambleMapBulkSettings grid,
-            int left,
-            int top,
-            int right,
-            int bottom)
-        {
-            int stepX = grid.NextX;
-            int stepY = grid.NextY;
-            var cells = new List<Coordinates>();
-
-            for (int row = 0; ; row++)
+            var cells = new List<Coordinates>(InventoryColumns * InventoryRows);
+            for (int row = 0; row < InventoryRows; row++)
             {
-                int y = grid.CellAnchor.Y + row * stepY;
-                if (y > bottom)
-                    break;
-
-                for (int col = 0; ; col++)
+                int y = grid.CellAnchor.Y + (row * spanY) / gapsY;
+                for (int col = 0; col < InventoryColumns; col++)
                 {
-                    int x = grid.CellAnchor.X + col * stepX;
-                    if (x > right)
-                        break;
-
-                    if (x < left || y < top)
-                        continue;
-
-                    cells.Add(new Coordinates(x, y));
-                }
-
-                if (stepY <= 0)
-                    break;
-            }
-
-            return cells;
-        }
-
-        private static List<Coordinates> BuildFromAnchorInsets(
-            GambleMapBulkSettings grid,
-            int left,
-            int top,
-            int right,
-            int bottom)
-        {
-            int cellHalfW = grid.CellAnchor.X - left;
-            int cellHalfH = grid.CellAnchor.Y - top;
-            if (cellHalfW <= 0 || cellHalfH <= 0)
-                return [];
-
-            int cellW = cellHalfW * 2;
-            int cellH = cellHalfH * 2;
-            if (cellW <= 0 || cellH <= 0)
-                return [];
-
-            int columns = Math.Max(1, (right - left + 1) / cellW);
-            int rows = Math.Max(1, (bottom - top + 1) / cellH);
-
-            var cells = new List<Coordinates>(columns * rows);
-            for (int row = 0; row < rows; row++)
-            {
-                for (int col = 0; col < columns; col++)
-                {
-                    int x = left + cellHalfW + col * cellW;
-                    int y = top + cellHalfH + row * cellH;
-                    if (x > right || y > bottom)
-                        continue;
-
+                    int x = grid.CellAnchor.X + (col * spanX) / gapsX;
                     cells.Add(new Coordinates(x, y));
                 }
             }
 
             return cells;
+        }
+
+        public static bool TryGetCellStep(GambleMapBulkSettings grid, out int stepX, out int stepY)
+        {
+            stepX = 0;
+            stepY = 0;
+            if (!grid.HasInventoryCorners)
+                return false;
+
+            stepX = (grid.CellEnd.X - grid.CellAnchor.X) / (InventoryColumns - 1);
+            stepY = (grid.CellEnd.Y - grid.CellAnchor.Y) / (InventoryRows - 1);
+            return stepX > 0 && stepY > 0;
         }
     }
 }
