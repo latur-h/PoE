@@ -21,7 +21,10 @@ public sealed class GambleRuntime : IDisposable
     private readonly HashSet<string> _bound = new(StringComparer.Ordinal);
     private readonly object _gate = new();
     private UserConfig? _config;
+    private readonly List<Rule> _liveRules = [];
     private Gambler? _gambler;
+    private GambleType? _liveType;
+    private string? _livePreset;
     private bool _starting;
     private bool _stopRequested;
     private bool _disposed;
@@ -44,6 +47,19 @@ public sealed class GambleRuntime : IDisposable
     public void SetStartKey(string sendKey) => Bind(StartHotkeyId, sendKey, OnStart);
 
     public void SetStopKey(string sendKey) => Bind(StopHotkeyId, sendKey, OnStop);
+
+    public void UseRules(string modeKey, string? presetName)
+    {
+        if (_config?.Modifiers == null || !Enum.TryParse(modeKey, out GambleType type))
+            return;
+
+        lock (_gate)
+        {
+            if (_liveType != type || !string.Equals(_livePreset, presetName ?? "", StringComparison.OrdinalIgnoreCase))
+                return;
+            ReplaceLive(ToRules(ActivePreset(_config.Modifiers, type)));
+        }
+    }
 
     public void Dispose()
     {
@@ -83,7 +99,8 @@ public sealed class GambleRuntime : IDisposable
                 return;
 
             var type = (GambleType)mods.GambleType;
-            var rules = ActiveRules(mods, type);
+            var preset = ActivePreset(mods, type);
+            var rules = ToRules(preset);
             if (rules.Count == 0)
             {
                 GamblerLog.Warn("No gamble rules to run.");
@@ -114,6 +131,15 @@ public sealed class GambleRuntime : IDisposable
                     bulk);
             }
 
+            lock (_gate)
+            {
+                if (_stopRequested)
+                    return;
+                ReplaceLive(rules);
+                _liveType = type;
+                _livePreset = preset?.Name ?? "";
+            }
+
             gambler = new Gambler(
                 _host,
                 _input,
@@ -124,14 +150,19 @@ public sealed class GambleRuntime : IDisposable
                 coords.Base,
                 coords.Second,
                 coords.Third,
-                rules,
+                _liveRules,
                 session,
                 GameDataSession.Database);
 
             lock (_gate)
             {
                 if (_stopRequested)
+                {
+                    _liveType = null;
+                    _livePreset = null;
                     return;
+                }
+
                 _gambler = gambler;
             }
 
@@ -151,6 +182,8 @@ public sealed class GambleRuntime : IDisposable
             lock (_gate)
             {
                 _starting = false;
+                _liveType = null;
+                _livePreset = null;
                 if (gambler != null && ReferenceEquals(_gambler, gambler))
                     _gambler = null;
             }
@@ -190,15 +223,32 @@ public sealed class GambleRuntime : IDisposable
         }
     }
 
-    private static List<Rule> ActiveRules(ModifiersConfig mods, GambleType type)
+    private void ReplaceLive(List<Rule> next)
+    {
+        if (next.Count == _liveRules.Count)
+        {
+            for (var i = 0; i < next.Count; i++)
+                _liveRules[i] = next[i];
+            return;
+        }
+
+        _liveRules.Clear();
+        _liveRules.AddRange(next);
+    }
+
+    private static GamblePresetConfig? ActivePreset(ModifiersConfig mods, GambleType type)
     {
         var key = type.ToString();
         if (mods.ModeStores == null || !mods.ModeStores.TryGetValue(key, out var store) || store.Presets == null)
-            return [];
+            return null;
 
-        var preset = store.Presets.FirstOrDefault(item =>
+        return store.Presets.FirstOrDefault(item =>
             string.Equals(item.Name, store.ActivePresetName, StringComparison.OrdinalIgnoreCase))
             ?? store.Presets.FirstOrDefault();
+    }
+
+    private static List<Rule> ToRules(GamblePresetConfig? preset)
+    {
         if (preset?.Rules == null)
             return [];
 

@@ -3,13 +3,46 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="Logs" Style="{StaticResource PageTitle}"/>
-        <TextBox DockPanel.Dock="Top" Margin="0,0,0,12"/>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Search" Style="{StaticResource FieldLabel}"/>
+                <TextBox x:Name="SearchBox" Width="180" TextChanged="Filter_Changed"/>
+                <TextBlock Text="Level" Style="{StaticResource FieldLabel}" Margin="16,0,8,0"/>
+                <ComboBox x:Name="LevelBox" Width="100" SelectedIndex="0" SelectionChanged="Filter_Changed">
+                    <ComboBoxItem Content="Info+"/>
+                    <ComboBoxItem Content="All"/>
+                    <ComboBoxItem Content="Warn+"/>
+                    <ComboBoxItem Content="Errors"/>
+                </ComboBox>
+                <Button Content="Clear" Margin="12,0,0,0" Style="{StaticResource QuietButton}" Click="Clear_Click"/>
+                <Button Content="Copy" Margin="8,0,0,0" Style="{StaticResource QuietButton}" Click="Copy_Click"/>
+                <TextBlock x:Name="CountText" Text="0 / 0" Style="{StaticResource FieldLabel}" Margin="16,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <CheckBox x:Name="GamblerBox" Content="Gambler" IsChecked="True" Margin="0,0,16,0" Checked="Filter_Changed" Unchecked="Filter_Changed"/>
+                <CheckBox x:Name="FlaskBox" Content="Flask" IsChecked="True" Margin="0,0,16,0" Checked="Filter_Changed" Unchecked="Filter_Changed"/>
+                <CheckBox x:Name="SystemBox" Content="System" IsChecked="True" Checked="Filter_Changed" Unchecked="Filter_Changed"/>
+            </StackPanel>
+        </StackPanel>
         <Border Background="{StaticResource PanelBrush}"
                 BorderBrush="{StaticResource LineBrush}"
                 BorderThickness="1"
-                CornerRadius="8"
-                MinHeight="420">
-            <ListBox Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextBrush}"/>
+                CornerRadius="8">
+            <ListBox x:Name="LogList"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Foreground="{StaticResource TextBrush}"
+                     FontFamily="Consolas"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     VirtualizingPanel.IsVirtualizing="True"
+                     VirtualizingPanel.VirtualizationMode="Recycling"
+                     PreviewKeyDown="LogList_PreviewKeyDown">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Line}" Foreground="{Binding Brush}" TextWrapping="Wrap" FontFamily="Consolas"/>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
         </Border>
     </DockPanel>
 </UserControl>

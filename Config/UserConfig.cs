@@ -45,6 +45,15 @@ public static class UserConfigFile
         Update(root => root["InputProcessName"] = stored);
     }
 
+    public static void UpdateWindowSize(int width, int height)
+    {
+        Update(root =>
+        {
+            root["WindowWidth"] = width;
+            root["WindowHeight"] = height;
+        });
+    }
+
     public static void UpdateFlaskControls(FlaskControlsConfig controls)
     {
         Update(root =>
@@ -71,6 +80,60 @@ public static class UserConfigFile
             node["GamblerStop"] = mods.GamblerStop ?? "";
             node["Delay"] = mods.Delay;
             node["Speed"] = mods.Speed;
+        });
+    }
+
+    public static void UpdateGambleType(int gambleType)
+    {
+        Update(root => ObjectOf(root, "Modifiers")["GambleType"] = gambleType);
+    }
+
+    public static void UpdateActivePreset(string modeKey, string presetName)
+    {
+        Update(root =>
+        {
+            if (root["Modifiers"] is not JsonObject mods || mods["ModeStores"] is not JsonObject stores)
+                return;
+            if (Property(stores, modeKey) is not JsonObject store)
+                return;
+            store["ActivePresetName"] = presetName ?? "";
+        });
+    }
+
+    public static void UpdateGambleRules(string modeKey, int presetIndex, IReadOnlyList<GambleRuleConfig> rules)
+    {
+        Update(root =>
+        {
+            if (root["Modifiers"] is not JsonObject mods || mods["ModeStores"] is not JsonObject stores)
+                return;
+            if (Property(stores, modeKey) is not JsonObject store || store["Presets"] is not JsonArray presets)
+                return;
+            if (presetIndex < 0 || presetIndex >= presets.Count || presets[presetIndex] is not JsonObject preset)
+                return;
+
+            var nodes = preset["Rules"] as JsonArray ?? new JsonArray();
+            preset["Rules"] = nodes;
+            for (var i = 0; i < rules.Count; i++)
+            {
+                var created = i >= nodes.Count || nodes[i] is not JsonObject;
+                var item = created ? new JsonObject() : (JsonObject)nodes[i]!;
+                if (created)
+                {
+                    item["ModifierType"] = rules[i].ModifierType;
+                    nodes.Add(item);
+                }
+                var rule = rules[i];
+                item["Priority"] = JsonValue.Create(rule.Priority);
+                item["ItemTypeFilter"] = rule.ItemTypeFilter ?? "";
+                item["Tier"] = rule.Tier;
+                item["Content"] = rule.Content ?? "";
+                item["EldritchInfluence"] = rule.EldritchInfluence is int influence
+                    ? JsonValue.Create(influence)
+                    : null;
+            }
+
+            while (nodes.Count > rules.Count)
+                nodes.RemoveAt(nodes.Count - 1);
         });
     }
 
@@ -195,6 +258,19 @@ public static class UserConfigFile
         var created = new JsonObject();
         root[name] = created;
         return created;
+    }
+
+    private static JsonNode? Property(JsonObject obj, string name)
+    {
+        if (obj.TryGetPropertyValue(name, out var exact))
+            return exact;
+        foreach (var item in obj)
+        {
+            if (string.Equals(item.Key, name, StringComparison.OrdinalIgnoreCase))
+                return item.Value;
+        }
+
+        return null;
     }
 }
 

@@ -26,8 +26,37 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         App.Macros.Start(_config);
         App.Flasks.Start(_config);
         App.Gamble.Start(_config);
+        SizeChanged += OnSizeChanged;
         Closing += OnClosing;
         ShowPage("Flasks");
+    }
+
+    private int _sizeTicket;
+
+    private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_closing || WindowState != WindowState.Normal)
+            return;
+
+        var width = (int)ActualWidth;
+        var height = (int)ActualHeight;
+        if (width < 640 || height < 480)
+            return;
+
+        var ticket = ++_sizeTicket;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            if (ticket != _sizeTicket || _closing)
+                return;
+            RememberSize(width, height);
+        });
+    }
+
+    private void RememberSize(int width, int height)
+    {
+        _config.WindowWidth = width;
+        _config.WindowHeight = height;
+        UserConfigFile.UpdateWindowSize(width, height);
     }
 
     private bool _closing;
@@ -48,6 +77,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         try
         {
+            if (WindowState == WindowState.Normal)
+                RememberSize((int)ActualWidth, (int)ActualHeight);
+
             foreach (var page in _pages.Values)
             {
                 if (page is NotesPage notes)
@@ -91,7 +123,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         CurrentPage = page;
-        var fill = page is "Notes";
+        var fill = page is "Notes" or "Logs";
         PageScroll.Visibility = fill ? Visibility.Collapsed : Visibility.Visible;
         FillHost.Visibility = fill ? Visibility.Visible : Visibility.Collapsed;
         if (fill)
