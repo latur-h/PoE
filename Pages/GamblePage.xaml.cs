@@ -7,6 +7,9 @@ using System.Windows.Threading;
 using PoE.Config;
 using PoE.dlls.GameData;
 using PoE.dlls.Gamble;
+using PoE.dlls.Gamble.Bulk;
+using PoE.dlls.InteropServices;
+using PoE.dlls.Logger;
 using PoE.dlls.Settings.Mods;
 using PoE.GameData;
 
@@ -39,7 +42,13 @@ public partial class GamblePage : UserControl
     {
         InitializeComponent();
         _modifiers = config.Modifiers ?? new ModifiersConfig();
+        _filling = true;
         FillBulk(_modifiers.MapBulk ?? new MapBulkConfig());
+        var dropped = DropStaleRegistration(Bulk());
+        RefreshBulkLabels();
+        _filling = false;
+        if (dropped)
+            UserConfigFile.UpdateMapBulk(Bulk());
 
         _filling = true;
         foreach (var mode in Modes)
@@ -257,24 +266,121 @@ public partial class GamblePage : UserControl
         return current as T;
     }
 
+    private void Bulk_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_filling)
+            return;
+        var bulk = Bulk();
+        bulk.BulkInventory = BulkInventory.IsChecked == true;
+        bulk.CorruptRequireEightMods = EightMods.IsChecked == true;
+        bulk.FastEmptyColorCheck = FastEmpty.IsChecked == true;
+        CommitBulk();
+    }
+
+    private void Corrupt_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_filling)
+            return;
+        var bulk = Bulk();
+        bulk.CorruptOnSuccess = CorruptOnSuccess.IsChecked == true;
+        EightMods.IsEnabled = bulk.CorruptOnSuccess;
+        if (!bulk.CorruptOnSuccess)
+        {
+            _filling = true;
+            EightMods.IsChecked = false;
+            _filling = false;
+            bulk.CorruptRequireEightMods = false;
+        }
+
+        CommitBulk();
+    }
+
+    private void Broken_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_filling || BrokenBox.SelectedIndex < 0)
+            return;
+        var bulk = Bulk();
+        bulk.BrokenMapDisposition = BrokenBox.SelectedIndex == 1 ? 1 : 0;
+        if (bulk.BrokenMapDisposition == 0)
+            App.Gamble.ClearBulkHighlight();
+        CommitBulk();
+    }
+
+    private void Refresh_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (_filling)
+            return;
+        if (int.TryParse(RefreshMs.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) && value > 0)
+        {
+            RefreshMs.Foreground = (Brush)FindResource("TextBrush");
+            Bulk().RefreshDelayMs = value;
+            CommitBulk();
+            return;
+        }
+
+        RefreshMs.Foreground = (Brush)FindResource("OffBrush");
+    }
+
+    private void Cell_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (_filling || sender is not TextBox box)
+            return;
+        if (!TryParseCell(box.Text, out var x, out var y))
+        {
+            box.Foreground = (Brush)FindResource("OffBrush");
+            return;
+        }
+
+        box.Foreground = (Brush)FindResource("TextBrush");
+        var point = ReferenceEquals(box, CellFirst) ? EnsureAnchor() : EnsureEnd();
+        if (point.X == x && point.Y == y)
+        {
+            RefreshBulkLabels();
+            return;
+        }
+
+        if (ReferenceEquals(box, CellLast))
+            WarnIfLastIsNotBelowRight(x, y);
+        point.X = x;
+        point.Y = y;
+        CommitBulk();
+    }
+
+    private void RegisterEmpty_Click(object sender, RoutedEventArgs e)
+    {
+        var bulk = Bulk();
+        var settings = ToSettings(bulk);
+        if (!BulkEmptySlotHelper.TryRegister(settings, out var error))
+        {
+            GamblerLog.Warn(error);
+            RefreshBulkLabels();
+            return;
+        }
+
+        CopySignatures(bulk, settings);
+        GamblerLog.Info($"Registered empty slots for {settings.EmptySlotSignatures.Count} grid cell(s).");
+        CommitBulk();
+    }
+
     private void RecFirst_Click(object sender, RoutedEventArgs e) =>
         ArmBulk(RecFirst, (x, y) =>
         {
             var anchor = EnsureAnchor();
             anchor.X = x;
             anchor.Y = y;
-            CellFirst.Text = anchor.Text;
-            UpdateGridStatus();
+            SetCellText(CellFirst, anchor.Text);
+            CommitBulk();
         });
 
     private void RecLast_Click(object sender, RoutedEventArgs e) =>
         ArmBulk(RecLast, (x, y) =>
         {
+            WarnIfLastIsNotBelowRight(x, y);
             var end = EnsureEnd();
             end.X = x;
             end.Y = y;
-            CellLast.Text = end.Text;
-            UpdateGridStatus();
+            SetCellText(CellLast, end.Text);
+            CommitBulk();
         });
 
     private void ArmBulk(Button button, Action<int, int> write)
@@ -313,12 +419,116 @@ public partial class GamblePage : UserControl
         return _modifiers.MapBulk.CellEnd ??= new PointConfig();
     }
 
-    private void UpdateGridStatus()
+    private MapBulkConfig Bulk() => _modifiers.MapBulk ??= new MapBulkConfig();
+
+    private void SetCellText(TextBox box, string text)
     {
-        var anchor = _modifiers.MapBulk?.CellAnchor ?? new PointConfig();
-        var end = _modifiers.MapBulk?.CellEnd ?? new PointConfig();
-        var configured = anchor.X > 0 && anchor.Y > 0 && end.X > anchor.X && end.Y > anchor.Y;
-        GridStatus.Text = configured ? $"Grid: {anchor.Text} to {end.Text}" : "Grid: not configured";
+        _filling = true;
+        box.Text = text;
+        box.Foreground = (Brush)FindResource("TextBrush");
+        _filling = false;
+    }
+
+    private void CommitBulk()
+    {
+        var bulk = Bulk();
+        DropStaleRegistration(bulk);
+        RefreshBulkLabels();
+        UserConfigFile.UpdateMapBulk(bulk);
+    }
+
+    private static bool DropStaleRegistration(MapBulkConfig bulk)
+    {
+        var settings = ToSettings(bulk);
+        var before = settings.EmptySlotSignatures.Count;
+        BulkEmptySlotHelper.ClearRegistrationIfStale(settings);
+        if (settings.EmptySlotSignatures.Count == before)
+            return false;
+        CopySignatures(bulk, settings);
+        return true;
+    }
+
+    private void RefreshBulkLabels()
+    {
+        var bulk = Bulk();
+        var anchor = bulk.CellAnchor ?? new PointConfig();
+        var end = bulk.CellEnd ?? new PointConfig();
+        EightMods.IsEnabled = bulk.CorruptOnSuccess;
+        if (anchor.X <= 0 || anchor.Y <= 0)
+            GridStatus.Text = "Grid: Rec the top-left slot (First)";
+        else if (end.X <= 0 || end.Y <= 0)
+            GridStatus.Text = "Grid: Rec the bottom-right slot (Last)";
+        else if (end.X <= anchor.X || end.Y <= anchor.Y)
+            GridStatus.Text = "Grid: Last must be below and to the right of First";
+        else
+            GridStatus.Text = $"Grid ready: {GambleGridCalculator.BuildCellCenters(ToSettings(bulk)).Count} cells (12×5)";
+
+        var settings = ToSettings(bulk);
+        if (!settings.IsConfigured)
+        {
+            EmptyStatus.Text = "Empty slots: configure grid first";
+            EmptyStatus.Foreground = (Brush)FindResource("MutedBrush");
+            RegisterEmpty.IsEnabled = false;
+            return;
+        }
+
+        RegisterEmpty.IsEnabled = true;
+        if (BulkEmptySlotHelper.IsRegistrationValid(settings))
+        {
+            EmptyStatus.Text = $"Empty slots: registered ({settings.EmptySlotSignatures.Count})";
+            EmptyStatus.Foreground = (Brush)FindResource("OnBrush");
+            return;
+        }
+
+        EmptyStatus.Text = "Empty slots: not registered";
+        EmptyStatus.Foreground = (Brush)FindResource("MutedBrush");
+    }
+
+    private void WarnIfLastIsNotBelowRight(int x, int y)
+    {
+        var anchor = Bulk().CellAnchor ?? new PointConfig();
+        if (anchor.X > 0 && anchor.Y > 0 && (x <= anchor.X || y <= anchor.Y))
+            GamblerLog.Warn("Last cell must be the bottom-right slot, below and to the right of First.");
+    }
+
+    private static bool TryParseCell(string text, out int x, out int y)
+    {
+        x = 0;
+        y = 0;
+        var parts = text.Split(',');
+        return parts.Length == 2
+            && int.TryParse(parts[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out x)
+            && int.TryParse(parts[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out y);
+    }
+
+    private static GambleMapBulkSettings ToSettings(MapBulkConfig bulk) => new()
+    {
+        BulkInventory = bulk.BulkInventory,
+        CorruptOnSuccess = bulk.CorruptOnSuccess,
+        CorruptRequireEightMods = bulk.CorruptRequireEightMods,
+        BrokenMapDisposition = bulk.BrokenMapDisposition == 1
+            ? BulkMapBrokenDisposition.Highlight
+            : BulkMapBrokenDisposition.Stash,
+        CellAnchor = new Coordinates(bulk.CellAnchor?.X ?? 0, bulk.CellAnchor?.Y ?? 0),
+        CellEnd = new Coordinates(bulk.CellEnd?.X ?? 0, bulk.CellEnd?.Y ?? 0),
+        RefreshDelayMs = bulk.RefreshDelayMs,
+        FastEmptyColorCheck = bulk.FastEmptyColorCheck,
+        EmptySlotSignatures = (bulk.EmptySlotSignatures ?? []).Select(slot => new BulkEmptySlotSignature
+        {
+            X = slot.X,
+            Y = slot.Y,
+            Color = slot.Color ?? "",
+        }).ToList(),
+    };
+
+    private static void CopySignatures(MapBulkConfig bulk, GambleMapBulkSettings settings)
+    {
+        bulk.EmptySlotSignatures = settings.EmptySlotSignatures.Select(slot => new EmptySlotConfig
+        {
+            X = slot.X,
+            Y = slot.Y,
+            Color = slot.Color,
+        }).ToList();
     }
 
     private void FillBulk(MapBulkConfig bulk)
@@ -326,17 +536,14 @@ public partial class GamblePage : UserControl
         BulkInventory.IsChecked = bulk.BulkInventory;
         CorruptOnSuccess.IsChecked = bulk.CorruptOnSuccess;
         EightMods.IsChecked = bulk.CorruptRequireEightMods;
+        EightMods.IsEnabled = bulk.CorruptOnSuccess;
         BrokenBox.SelectedIndex = Math.Clamp(bulk.BrokenMapDisposition, 0, 1);
         var anchor = bulk.CellAnchor ?? new PointConfig();
         var end = bulk.CellEnd ?? new PointConfig();
         CellFirst.Text = anchor.Text;
         CellLast.Text = end.Text;
-        var configured = anchor.X > 0 && anchor.Y > 0 && end.X > anchor.X && end.Y > anchor.Y;
-        GridStatus.Text = configured ? $"Grid: {anchor.Text} to {end.Text}" : "Grid: not configured";
         RefreshMs.Text = bulk.RefreshDelayMs.ToString(CultureInfo.InvariantCulture);
         FastEmpty.IsChecked = bulk.FastEmptyColorCheck;
-        var slots = bulk.EmptySlotSignatures?.Count ?? 0;
-        EmptyStatus.Text = slots > 0 ? $"Empty slots: {slots} registered" : "Empty slots: not registered";
     }
 
     private sealed record ModeChoice(string Key, string Label)

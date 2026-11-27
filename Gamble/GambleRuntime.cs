@@ -48,6 +48,8 @@ public sealed class GambleRuntime : IDisposable
 
     public void SetStopKey(string sendKey) => Bind(StopHotkeyId, sendKey, OnStop);
 
+    public void ClearBulkHighlight() => _host.ClearBulkMapHighlight();
+
     public void UseRules(string modeKey, string? presetName)
     {
         if (_config?.Modifiers == null || !Enum.TryParse(modeKey, out GambleType type))

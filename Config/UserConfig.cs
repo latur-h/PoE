@@ -88,6 +88,33 @@ public static class UserConfigFile
         Update(root => ObjectOf(root, "Modifiers")["GambleType"] = gambleType);
     }
 
+    public static void UpdateMapBulk(MapBulkConfig bulk)
+    {
+        Update(root =>
+        {
+            var node = ObjectOf(ObjectOf(root, "Modifiers"), "MapBulk");
+            node["BulkInventory"] = bulk.BulkInventory;
+            node["CorruptOnSuccess"] = bulk.CorruptOnSuccess;
+            node["CorruptRequireEightMods"] = bulk.CorruptRequireEightMods;
+            node["BrokenMapDisposition"] = bulk.BrokenMapDisposition;
+            node["RefreshDelayMs"] = bulk.RefreshDelayMs;
+            node["FastEmptyColorCheck"] = bulk.FastEmptyColorCheck;
+            var anchor = ObjectOf(node, "CellAnchor");
+            anchor["X"] = bulk.CellAnchor?.X ?? 0;
+            anchor["Y"] = bulk.CellAnchor?.Y ?? 0;
+            var end = ObjectOf(node, "CellEnd");
+            end["X"] = bulk.CellEnd?.X ?? 0;
+            end["Y"] = bulk.CellEnd?.Y ?? 0;
+            node["EmptySlotSignatures"] = new JsonArray((bulk.EmptySlotSignatures ?? []).Select(slot =>
+                new JsonObject
+                {
+                    ["X"] = slot.X,
+                    ["Y"] = slot.Y,
+                    ["Color"] = slot.Color ?? "",
+                }).ToArray<JsonNode>());
+        });
+    }
+
     public static void UpdateActivePreset(string modeKey, string presetName)
     {
         Update(root =>

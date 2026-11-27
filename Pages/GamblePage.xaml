@@ -71,12 +71,12 @@
         <Border x:Name="BulkCard" Style="{StaticResource Card}" Visibility="Collapsed">
             <StackPanel>
                 <TextBlock Text="Map bulk" Style="{StaticResource SectionTitle}"/>
-                <CheckBox x:Name="BulkInventory" Content="Bulk inventory grid"/>
-                <CheckBox x:Name="CorruptOnSuccess" Content="Corrupt on success (Vaal)"/>
-                <CheckBox x:Name="EightMods" Content="8 mods"/>
+                <CheckBox x:Name="BulkInventory" Content="Bulk inventory grid" Checked="Bulk_Changed" Unchecked="Bulk_Changed"/>
+                <CheckBox x:Name="CorruptOnSuccess" Content="Corrupt on success (Vaal)" Checked="Corrupt_Changed" Unchecked="Corrupt_Changed"/>
+                <CheckBox x:Name="EightMods" Content="8 mods" Checked="Bulk_Changed" Unchecked="Bulk_Changed"/>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="Broken" Style="{StaticResource FieldLabel}"/>
-                    <ComboBox x:Name="BrokenBox" Width="140">
+                    <ComboBox x:Name="BrokenBox" Width="140" SelectionChanged="Broken_Changed">
                         <ComboBoxItem Content="Stash"/>
                         <ComboBoxItem Content="Highlight"/>
                     </ComboBox>
@@ -84,18 +84,21 @@
                 <TextBlock x:Name="GridStatus" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,8"/>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock Text="First" Style="{StaticResource FieldLabel}"/>
-                    <TextBox x:Name="CellFirst" Width="140" IsReadOnly="True"/>
+                    <TextBox x:Name="CellFirst" Width="140" TextChanged="Cell_Changed"/>
                     <Button x:Name="RecFirst" Content="Rec" Style="{StaticResource QuietButton}" Margin="8,0,16,0" Click="RecFirst_Click"/>
                     <TextBlock Text="Last" Style="{StaticResource FieldLabel}"/>
-                    <TextBox x:Name="CellLast" Width="140" IsReadOnly="True"/>
+                    <TextBox x:Name="CellLast" Width="140" TextChanged="Cell_Changed"/>
                     <Button x:Name="RecLast" Content="Rec" Style="{StaticResource QuietButton}" Margin="8,0,0,0" Click="RecLast_Click"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="Refresh ms" Style="{StaticResource FieldLabel}"/>
-                    <TextBox x:Name="RefreshMs" Width="80"/>
-                    <CheckBox x:Name="FastEmpty" Content="Fast empty check" Margin="16,0,0,0"/>
+                    <TextBox x:Name="RefreshMs" Width="80" TextChanged="Refresh_Changed"/>
+                    <CheckBox x:Name="FastEmpty" Content="Fast empty check" Margin="16,0,0,0" Checked="Bulk_Changed" Unchecked="Bulk_Changed"/>
                 </StackPanel>
-                <TextBlock x:Name="EmptyStatus" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <TextBlock x:Name="EmptyStatus" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                    <Button x:Name="RegisterEmpty" Content="Register" Margin="12,0,0,0" Style="{StaticResource QuietButton}" Click="RegisterEmpty_Click"/>
+                </StackPanel>
             </StackPanel>
         </Border>
     </StackPanel>
