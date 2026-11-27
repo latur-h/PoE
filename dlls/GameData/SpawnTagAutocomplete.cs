@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using PoE.dlls.Style;
 
 namespace PoE.dlls.GameData
@@ -8,6 +9,7 @@ namespace PoE.dlls.GameData
         private const int MinSearchLength = 1;
         private const int PageSize = 50;
         private const int MaxVisibleItems = 12;
+        private static readonly ConditionalWeakTable<TextBox, StrongBox<int>> TagValidationGeneration = new();
 
         public static void Attach(
             TextBox textBox,
@@ -107,26 +109,58 @@ namespace PoE.dlls.GameData
             if (textBox.IsDisposed)
                 return;
 
-            string trimmed = textBox.Text.Trim();
-            if (trimmed.Length == 0)
+            string text = textBox.Text;
+            bool eldritch = UseEldritchArmourScope(textBox);
+            int generation = BumpTagValidation(textBox);
+            _ = ApplyTagColorAsync(textBox, service, text, eldritch, generation);
+        }
+
+        private static int BumpTagValidation(TextBox textBox)
+        {
+            StrongBox<int> generation = TagValidationGeneration.GetOrCreateValue(textBox);
+            return ++generation.Value;
+        }
+
+        private static async Task ApplyTagColorAsync(
+            TextBox textBox,
+            ModSuggestionService service,
+            string text,
+            bool eldritch,
+            int generation)
+        {
+            Color color;
+            try
             {
-                textBox.ForeColor = StaticColors.ForeGround;
+                color = await Task.Run(() => ColorForTag(service, text, eldritch)).ConfigureAwait(true);
+            }
+            catch (Exception)
+            {
                 return;
             }
 
-            if (!service.IsReady)
-            {
-                textBox.ForeColor = StaticColors.ForeGround;
+            if (textBox.IsDisposed || !TagValidationMatches(textBox, generation))
                 return;
-            }
 
-            bool exists = UseEldritchArmourScope(textBox)
+            if (!string.Equals(textBox.Text, text, StringComparison.Ordinal))
+                return;
+
+            textBox.ForeColor = color;
+        }
+
+        private static bool TagValidationMatches(TextBox textBox, int generation) =>
+            TagValidationGeneration.TryGetValue(textBox, out StrongBox<int>? box) && box.Value == generation;
+
+        private static Color ColorForTag(ModSuggestionService service, string text, bool eldritch)
+        {
+            string trimmed = text.Trim();
+            if (trimmed.Length == 0 || !service.IsReady)
+                return StaticColors.ForeGround;
+
+            bool exists = eldritch
                 ? service.SpawnTagExists(trimmed, eldritchArmourOnly: true)
                 : service.SpawnTagExists(trimmed);
 
-            textBox.ForeColor = exists
-                ? StaticColors.ForeGround
-                : Color.Red;
+            return exists ? StaticColors.ForeGround : Color.Red;
         }
 
         private static void ScheduleValidation(System.Windows.Forms.Timer timer)

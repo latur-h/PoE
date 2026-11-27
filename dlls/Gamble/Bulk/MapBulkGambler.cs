@@ -166,6 +166,17 @@ namespace PoE.dlls.Gamble.Bulk
         private bool RequiresEightModsAfterCorrupt() =>
             _corruptOnSuccess && _bulkGrid?.CorruptRequireEightMods == true;
 
+        private bool IsKeptAfterVaal(MapRulesResult eval)
+        {
+            if (!eval.RulesPassed)
+                return false;
+
+            if (!RequiresEightModsAfterCorrupt())
+                return true;
+
+            return eval.AffixModCount >= MapCorruptRulesHelper.PostCorruptMinimumAffixes;
+        }
+
         private bool UsesHighlightDisposition() =>
             _bulkGrid?.BrokenMapDisposition == BulkMapBrokenDisposition.Highlight;
 
@@ -486,15 +497,7 @@ namespace PoE.dlls.Gamble.Bulk
                     continue;
                 }
 
-                if (RequiresEightModsAfterCorrupt())
-                {
-                    slot.Evaluation = MapRulesEvaluator.Evaluate(
-                        slot.Content!,
-                        MapCorruptRulesHelper.RulesForPostCorruptEvaluation(_rules, requireEightAffixes: true),
-                        logMods: false);
-                }
-
-                if (slot.Evaluation.RulesPassed)
+                if (IsKeptAfterVaal(slot.Evaluation))
                 {
                     MarkFinished(slot);
                     continue;

@@ -345,10 +345,7 @@ namespace PoE
 
             ApplySavedWindowSize();
 
-            LayoutMainTab();
-            LayoutOrbsTab();
-            LayoutMacrosTab();
-            LayoutSettingsTab();
+            LayoutSelectedTab();
 
             BeginStartupUpdateCheck();
             _ = Init();
@@ -356,21 +353,13 @@ namespace PoE
 
         private void LoadGambleModeIntoUi()
         {
+            _gambleModeLoaded = true;
             var store = _settings.Modifiers.GetModeStore(_settings.Modifiers.GambleType);
 
             gamblePresetBar.RefreshPresets();
             gambleRulesPanel.PurgeViewsExcept(_settings.Modifiers.GambleType, store.Presets);
             gambleRulesPanel.Bind(_settings.Modifiers.GetActivePreset());
-            gambleRulesPanel.RefreshGambleTypeLayout();
             UpdateGambleBulkPanelVisibility();
-        }
-
-        private void PreloadTabContentCaches()
-        {
-            gambleRulesPanel.PreloadPresetsWithContent(_settings.Modifiers);
-            _macrosPanel.PreloadProfilesWithContent(_settings.Macros);
-            if (_macrosTabUiReady)
-                _macrosPanel.EnsureLayout();
         }
 
         private void InitializeGamblePresetBar()

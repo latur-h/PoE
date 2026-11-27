@@ -11,7 +11,7 @@ namespace PoE.dlls.Gamble.UI
                 "After rules pass, Vaal corrupt each map. Bulk: broken maps are stashed after the orb is released; single: logs Broken map.";
 
             public const string CorruptRequireEightMods =
-                "With corrupt enabled: after Vaal, re-check rules plus at least 8 affix mods. Maps below 8 affixes are broken (stash or highlight).";
+                "With corrupt enabled: after Vaal, keep a map only when your rules pass and it has at least 8 affix mods. Maps below 8 affixes are broken (stash, or leave on the grid when Highlight is on).";
 
             public const string BrokenMapDisposition =
                 "Broken maps: Stash sends failed maps to stash (Ctrl+LMB). Highlight draws colored circles on the grid instead.";
@@ -20,7 +20,7 @@ namespace PoE.dlls.Gamble.UI
                 "Broken maps are stashed with Ctrl+LMB after the bulk session.";
 
             public const string BrokenMapHighlight =
-                "Broken maps stay on the grid. After the session, circles show red (failed rules), green (passed, under 8 mods), orange (passed, 8+ mods). Overlay is click-through and hides when PoE is not focused.";
+                "Broken maps stay on the grid. After the session, circles show orange (rules passed, 8+ affixes), green (rules passed, exactly 6 affixes), and red (rules failed, under 6 affixes, or any other count). Overlay is click-through and hides when PoE is not focused.";
 
             public const string CorruptedMap =
                 "Already-corrupted maps are evaluated only — no orb slams. Failed rules are queued for stash.";
@@ -101,9 +101,9 @@ namespace PoE.dlls.Gamble.UI
             "Broken maps — Highlight mode",
             "When Broken is set to Highlight, failed maps are not stashed during the session.\r\n\r\n" +
             "After the bulk run finishes, a small transparent click-through overlay draws colored circles on each non-empty grid cell:\r\n" +
-            "• Red — rules failed\r\n" +
-            "• Green — rules passed, under 8 affix mods\r\n" +
-            "• Orange — rules passed, 8+ affix mods\r\n\r\n" +
+            "• Orange — rules passed, 8 or more affix mods\r\n" +
+            "• Green — rules passed, exactly 6 affix mods\r\n" +
+            "• Red — rules failed, fewer than 6 affix mods, or any other affix count\r\n\r\n" +
             "The overlay only covers the grid area (not the full screen), passes mouse clicks to the game, and hides when PoE is not the foreground window. Stopping gamble also clears highlights.\r\n\r\n" +
             "With Stash mode instead, broken maps are sent to stash with Ctrl+LMB after the session.");
 

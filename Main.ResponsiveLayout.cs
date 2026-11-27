@@ -24,27 +24,12 @@ namespace PoE
             MinimumSize = new Size(640, 420);
             MaximumSize = new Size(0, 0);
 
-            tabPage_Main.Resize += (_, _) => LayoutMainTab();
-            tabPage_Gamble.Resize += (_, _) => LayoutGambleTab();
-            tabPage_Orbs.Resize += (_, _) => LayoutOrbsTab();
-            tabPage_Macros.Resize += (_, _) => LayoutMacrosTab();
-            tabPage_Settings.Resize += (_, _) => LayoutSettingsTab();
-            tabControl_Main.SelectedIndexChanged += (_, _) =>
-            {
-                if (tabControl_Main.SelectedTab == tabPage_Macros)
-                    LayoutMacrosTab();
-                else if (tabControl_Main.SelectedTab == tabPage_Gamble)
-                    LayoutGambleTab();
-            };
-            Resize += (_, _) =>
-            {
-                LayoutMainTab();
-                LayoutGambleTab();
-                LayoutOrbsTab();
-                if (tabControl_Main.SelectedTab == tabPage_Macros)
-                    LayoutMacrosTab();
-                LayoutSettingsTab();
-            };
+            tabPage_Main.Resize += (_, _) => LayoutIfSelected(tabPage_Main, LayoutMainTab);
+            tabPage_Gamble.Resize += (_, _) => LayoutIfSelected(tabPage_Gamble, LayoutGambleTab);
+            tabPage_Orbs.Resize += (_, _) => LayoutIfSelected(tabPage_Orbs, LayoutOrbsTab);
+            tabPage_Macros.Resize += (_, _) => LayoutIfSelected(tabPage_Macros, LayoutMacrosTab);
+            tabPage_Settings.Resize += (_, _) => LayoutIfSelected(tabPage_Settings, LayoutSettingsTab);
+            Resize += (_, _) => LayoutSelectedTab();
         }
 
         private const int DefaultWindowWidth = 944;
@@ -85,6 +70,26 @@ namespace PoE
 
             coordinates = new Coordinates(x, y);
             return true;
+        }
+
+        private void LayoutIfSelected(TabPage page, Action layout)
+        {
+            if (tabControl_Main.SelectedTab == page)
+                layout();
+        }
+
+        private void LayoutSelectedTab()
+        {
+            if (tabControl_Main.SelectedTab == tabPage_Main)
+                LayoutMainTab();
+            else if (tabControl_Main.SelectedTab == tabPage_Gamble)
+                LayoutGambleTab();
+            else if (tabControl_Main.SelectedTab == tabPage_Orbs)
+                LayoutOrbsTab();
+            else if (tabControl_Main.SelectedTab == tabPage_Macros)
+                LayoutMacrosTab();
+            else if (tabControl_Main.SelectedTab == tabPage_Settings)
+                LayoutSettingsTab();
         }
 
         private void LayoutMainTab()
@@ -145,6 +150,12 @@ namespace PoE
         {
             if (!_gambleTabUiReady || gamblePresetBar is null || gambleRulesPanel is null)
                 return;
+
+            if (!_gambleModeLoaded)
+            {
+                _gambleModeLoaded = true;
+                LoadGambleModeIntoUi();
+            }
 
             const int margin = 7;
             const int rowHeight = 30;
@@ -243,11 +254,6 @@ namespace PoE
                 _groupBox_GambleBulk.SendToBack();
             }
 
-            label_GambleType.BringToFront();
-            comboBox_GambleType.BringToFront();
-            _gambleTypeHelpIcon?.BringToFront();
-            gamblePresetBar.BringToFront();
-            gambleRulesPanel.BringToFront();
         }
 
         private void LayoutMacrosTab()

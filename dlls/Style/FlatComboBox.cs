@@ -15,7 +15,9 @@ namespace PoE.dlls.Style
             DropDownStyle = ComboBoxStyle.DropDownList;
             FlatStyle = FlatStyle.Flat;
 
-            SetStyle(ControlStyles.UserPaint, true);
+            SetStyle(
+                ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer,
+                true);
         }
         protected override void OnDrawItem(DrawItemEventArgs e)
         {
@@ -42,8 +44,36 @@ namespace PoE.dlls.Style
         }
         protected override void OnPaint(PaintEventArgs e)
         {
-            using var b = new SolidBrush(StaticColors.BackGround);
-            e.Graphics.FillRectangle(b, this.ClientRectangle);
+            e.Graphics.Clear(StaticColors.BackGround);
+            e.Graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+            string text = GetItemText(SelectedItem) ?? string.Empty;
+            using var brush = new SolidBrush(StaticColors.ForeGround);
+            using var format = new StringFormat
+            {
+                Alignment = StringAlignment.Center,
+                LineAlignment = StringAlignment.Center,
+                Trimming = StringTrimming.EllipsisCharacter,
+                FormatFlags = StringFormatFlags.NoWrap
+            };
+
+            SizeF textSize = TextRenderer.MeasureText(text, Font);
+            const int arrowPadding = 6;
+            const int arrowWidth = 6;
+            int totalWidth = (int)Math.Ceiling(textSize.Width) + arrowPadding + arrowWidth;
+            int startX = (Width - totalWidth) / 2;
+            int centerY = Height / 2;
+            var textRect = new Rectangle(startX, 0, (int)textSize.Width, Height);
+            e.Graphics.DrawString(text, Font, brush, textRect, format);
+
+            int arrowX = textRect.Right + arrowPadding;
+            Point[] triangle =
+            [
+                new Point(arrowX, centerY - 2),
+                new Point(arrowX + arrowWidth, centerY - 2),
+                new Point(arrowX + arrowWidth / 2, centerY + 2),
+            ];
+            e.Graphics.FillPolygon(brush, triangle);
         }
         protected override void OnMouseDown(MouseEventArgs e)
         {
@@ -55,50 +85,6 @@ namespace PoE.dlls.Style
         {
             base.OnGotFocus(e);
             SelectionLength = 0;
-        }
-        protected override void WndProc(ref Message m)
-        {
-            base.WndProc(ref m);
-
-            if (m.Msg == 0xF)
-            {
-                using Graphics g = Graphics.FromHwnd(Handle);
-                
-                g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;                
-                
-                string text = GetItemText(SelectedItem)!;
-                using var brush = new SolidBrush(StaticColors.ForeGround);
-                
-                using var format = new StringFormat
-                {
-                    Alignment = StringAlignment.Center,
-                    LineAlignment = StringAlignment.Center,
-                    Trimming = StringTrimming.EllipsisCharacter,
-                    FormatFlags = StringFormatFlags.NoWrap
-                };
-
-                SizeF textSize = TextRenderer.MeasureText(text, Font);
-                int arrowPadding = 6;
-                int arrowWidth = 6;
-                int totalWidth = (int)Math.Ceiling(textSize.Width) + arrowPadding + arrowWidth;
-
-                int startX = (Width - totalWidth) / 2;
-                int centerY = Height / 2;
-
-                Rectangle textRect = new Rectangle(startX, 0, (int)textSize.Width, Height);
-                g.DrawString(text, Font, brush, textRect, format);
-
-                int arrowX = textRect.Right + arrowPadding;
-                Point[] triangle =
-                [
-                    new Point(arrowX, centerY - 2),
-                    new Point(arrowX + arrowWidth, centerY - 2),
-                    new Point(arrowX + arrowWidth / 2, centerY + 2),
-                ];
-
-                using var arrowBrush = new SolidBrush(StaticColors.ForeGround);
-                g.FillPolygon(arrowBrush, triangle);
-            }
         }
         protected override void OnEnter(EventArgs e) => SelectionLength = 0;
     }

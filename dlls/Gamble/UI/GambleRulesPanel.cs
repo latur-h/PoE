@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using PoE.dlls.Gamble;
 using PoE.dlls.Gamble.Modifiers;
 using PoE.dlls.GameData;
@@ -36,10 +37,9 @@ namespace PoE.dlls.Gamble.UI
         private readonly Panel _scrollPanel;
         private readonly Panel _rowsHost;
         private readonly Button _addButton;
-        private readonly Dictionary<GambleType, Dictionary<GamblePreset, PresetView>> _viewsByMode = [];
+        private readonly List<GambleRuleRowControl> _rows = [];
 
         private GamblePreset? _visiblePreset;
-        private PresetView? _activeView;
         private bool _suppressEvents;
         private bool _inLayout;
         private bool _relayoutScheduled;
@@ -123,18 +123,12 @@ namespace PoE.dlls.Gamble.UI
             _headerTier.Visible = !eldritch;
             _headerContent.Location = new Point(ContentColumnX(eldritch), 4);
 
-            foreach (var view in GetModeViews(type).Values)
+            foreach (GambleRuleRowControl row in _rows)
             {
-                foreach (var row in view.Rows)
-                {
-                    row.ApplyGambleType(type);
-                    row.ApplyEldritchMode(eldritch);
-                    if (_modSuggestions is not null)
-                    {
-                        SpawnTagAutocomplete.SetEldritchArmourScope(row.TypeFilterTextBox, () => eldritch);
-                        SpawnTagAutocomplete.Refresh(row.TypeFilterTextBox, _modSuggestions);
-                    }
-                }
+                row.ApplyGambleType(type);
+                row.ApplyEldritchMode(eldritch);
+                if (_modSuggestions is not null)
+                    SpawnTagAutocomplete.SetEldritchArmourScope(row.TypeFilterTextBox, () => eldritch);
             }
 
             LayoutActiveView();
@@ -159,52 +153,28 @@ namespace PoE.dlls.Gamble.UI
                 Commit();
 
             ShowPreset(preset);
-            RefreshGambleTypeLayout();
         }
 
         public void PreloadPresetsWithContent(UIModifiers modifiers)
         {
-            foreach (GambleType type in Enum.GetValues<GambleType>())
-            {
-                GambleModeStore store = modifiers.GetModeStore(type);
-                GamblePresetHelper.NormalizeModeStore(store);
-
-                foreach (GamblePreset preset in store.Presets)
-                {
-                    if (!GamblePresetContentHelper.HasContent(preset))
-                        continue;
-
-                    EnsureView(type, preset);
-                }
-            }
+            _ = modifiers;
         }
 
         public void PurgeViewsExcept(GambleType type, IEnumerable<GamblePreset> keepPresets)
         {
-            var keep = keepPresets.ToHashSet();
-            foreach (GamblePreset preset in GetModeViews(type).Keys.Where(p => !keep.Contains(p)).ToList())
-                DropPresetView(type, preset);
+            _ = type;
+            _ = keepPresets;
         }
 
-        public void PurgeViewsExcept(IEnumerable<GamblePreset> keepPresets) =>
-            PurgeViewsExcept(GetGambleType(), keepPresets);
+        public void PurgeViewsExcept(IEnumerable<GamblePreset> keepPresets)
+        {
+            _ = keepPresets;
+        }
 
         public void DropPresetView(GambleType type, GamblePreset preset)
         {
-            Dictionary<GamblePreset, PresetView> views = GetModeViews(type);
-            if (!views.Remove(preset, out PresetView? view))
-                return;
-
             if (ReferenceEquals(_visiblePreset, preset) && GetGambleType() == type)
-            {
                 _visiblePreset = null;
-                _activeView = null;
-            }
-
-            _rowsHost.Controls.Remove(view.Host);
-            foreach (GambleRuleRowControl row in view.Rows)
-                row.Dispose();
-            view.Host.Dispose();
         }
 
         public void DropPresetView(GamblePreset preset) =>
@@ -212,84 +182,88 @@ namespace PoE.dlls.Gamble.UI
 
         public void Commit()
         {
-            if (_visiblePreset is null || _activeView is null)
+            if (_visiblePreset is null)
                 return;
 
-            _visiblePreset.Rules = _activeView.Rows.Select(r => r.ToRule()).ToList();
+            _visiblePreset.Rules = _rows.Select(r => r.ToRule()).ToList();
         }
 
         private void ShowPreset(GamblePreset preset)
         {
             GambleType type = GetGambleType();
-            foreach (PresetView view in GetModeViews(type).Values)
-                view.Host.Visible = false;
-
-            _activeView = EnsureView(type, preset);
             _visiblePreset = preset;
-            _activeView.Host.Visible = true;
-            _activeView.Host.BringToFront();
-            LayoutActiveView();
-        }
-
-        private PresetView EnsureView(GambleType type, GamblePreset preset)
-        {
-            Dictionary<GamblePreset, PresetView> views = GetModeViews(type);
-            if (views.TryGetValue(preset, out PresetView? existing))
-                return existing;
-
-            var host = new Panel
-            {
-                Location = new Point(0, 0),
-                Width = Math.Max(0, _scrollPanel.ClientSize.Width),
-                Visible = false,
-                BackColor = StaticColors.BackGround,
-            };
-
-            var rows = new List<GambleRuleRowControl>();
+            bool redrawSuspended = BeginRedrawPause();
+            _rowsHost.SuspendLayout();
             _suppressEvents = true;
             try
             {
+                while (_rows.Count > preset.Rules.Count)
+                    DestroyRow(_rows[^1]);
+
                 for (int i = 0; i < preset.Rules.Count; i++)
-                    CreateRowControl(host, preset.Rules[i], rows, type);
+                {
+                    if (i < _rows.Count)
+                        _rows[i].Load(preset.Rules[i], type);
+                    else
+                    {
+                        CreateRowControl(_rowsHost, preset.Rules[i], _rows, type);
+                        AttachRowSuggestions(_rows[i]);
+                    }
+                }
+
+                ApplyModeChrome(type);
             }
             finally
             {
                 _suppressEvents = false;
+                _rowsHost.ResumeLayout(false);
+                EndRedrawPause(redrawSuspended);
             }
 
-            _rowsHost.Controls.Add(host);
-
-            foreach (GambleRuleRowControl row in rows)
-                AttachRowSuggestions(row, type);
-
-            var view = new PresetView(host, rows);
-            views[preset] = view;
-            LayoutView(view);
-            return view;
+            LayoutActiveView();
         }
 
-        private Dictionary<GamblePreset, PresetView> GetModeViews(GambleType type)
+        private void ApplyModeChrome(GambleType type)
         {
-            if (!_viewsByMode.TryGetValue(type, out Dictionary<GamblePreset, PresetView>? views))
-            {
-                views = [];
-                _viewsByMode[type] = views;
-            }
+            bool eldritch = type == GambleType.Eldritch;
+            _headerRole.Visible = RuleRoleMapper.IsRoleColumnVisible(type);
+            _headerType.Visible = true;
+            _headerInfluence.Visible = eldritch;
+            _headerTier.Visible = !eldritch;
+            Point contentAt = new Point(ContentColumnX(eldritch), 4);
+            if (_headerContent.Location != contentAt)
+                _headerContent.Location = contentAt;
+        }
 
-            return views;
+        private bool BeginRedrawPause()
+        {
+            if (!IsHandleCreated)
+                return false;
+
+            SendMessage(Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
+            return true;
+        }
+
+        private void EndRedrawPause(bool paused)
+        {
+            if (!paused || !IsHandleCreated)
+                return;
+
+            SendMessage(Handle, WM_SETREDRAW, new IntPtr(1), IntPtr.Zero);
+            Invalidate(true);
         }
 
         private void AddRow(GambleRuleRow rule)
         {
-            if (_visiblePreset is null || _activeView is null || _activeView.Rows.Count >= GambleModeLayout.MaxRules)
+            if (_visiblePreset is null || _rows.Count >= GambleModeLayout.MaxRules)
                 return;
 
-            CreateRowControl(_activeView.Host, rule, _activeView.Rows, GetGambleType());
-            AttachRowSuggestions(_activeView.Rows[^1], GetGambleType());
+            CreateRowControl(_rowsHost, rule, _rows, GetGambleType());
+            AttachRowSuggestions(_rows[^1]);
             LayoutActiveView();
 
             if (!_suppressEvents)
-                _visiblePreset.Rules = _activeView.Rows.Select(r => r.ToRule()).ToList();
+                _visiblePreset.Rules = _rows.Select(r => r.ToRule()).ToList();
 
             ScrollToBottom();
         }
@@ -304,8 +278,8 @@ namespace PoE.dlls.Gamble.UI
             row.RemoveRequested += (_, _) => RemoveRow(row);
             row.Changed += (_, _) =>
             {
-                if (!_suppressEvents && _visiblePreset is not null && _activeView is not null)
-                    _visiblePreset.Rules = _activeView.Rows.Select(r => r.ToRule()).ToList();
+                if (!_suppressEvents && _visiblePreset is not null)
+                    _visiblePreset.Rules = _rows.Select(r => r.ToRule()).ToList();
             };
 
             rows.Add(row);
@@ -314,19 +288,21 @@ namespace PoE.dlls.Gamble.UI
             return row;
         }
 
-        private void AttachRowSuggestions(GambleRuleRowControl row, GambleType modeType)
+        private void AttachRowSuggestions(GambleRuleRowControl row)
         {
             if (_modSuggestions is null)
                 return;
 
-            bool eldritch = modeType == GambleType.Eldritch;
             SpawnTagAutocomplete.Attach(
                 row.TypeFilterTextBox,
                 _modSuggestions,
                 onFilterChanged: () => ModSuggestionAutocomplete.RequestRefresh(row.ContentTextBox),
-                useEldritchArmourScope: () => eldritch);
+                useEldritchArmourScope: () => GetGambleType() == GambleType.Eldritch);
 
-            ModSuggestionAutocomplete.Attach(row.ContentTextBox, _modSuggestions, () => ResolveSuggestionStrategy(row, modeType));
+            ModSuggestionAutocomplete.Attach(
+                row.ContentTextBox,
+                _modSuggestions,
+                () => ResolveSuggestionStrategy(row, GetGambleType()));
         }
 
         private static IModSuggestionStrategy ResolveSuggestionStrategy(GambleRuleRowControl row, GambleType type)
@@ -340,33 +316,35 @@ namespace PoE.dlls.Gamble.UI
             return ItemModSuggestionStrategy.For(row.GetItemTypeFilter());
         }
 
+        private void DestroyRow(GambleRuleRowControl row)
+        {
+            _rows.Remove(row);
+            _rowsHost.Controls.Remove(row);
+            row.Dispose();
+        }
+
         private void RemoveRow(GambleRuleRowControl row)
         {
-            if (_activeView is null)
-                return;
-
-            int index = _activeView.Rows.IndexOf(row);
+            int index = _rows.IndexOf(row);
             if (index < 0)
                 return;
 
-            _activeView.Rows.RemoveAt(index);
-            _activeView.Host.Controls.Remove(row);
-            row.Dispose();
+            DestroyRow(row);
             LayoutActiveView();
 
             if (_visiblePreset is not null && !_suppressEvents)
-                _visiblePreset.Rules = _activeView.Rows.Select(r => r.ToRule()).ToList();
+                _visiblePreset.Rules = _rows.Select(r => r.ToRule()).ToList();
         }
 
         private void LayoutActiveView()
         {
-            if (_inLayout || _activeView is null)
+            if (_inLayout)
                 return;
 
             _inLayout = true;
             try
             {
-                LayoutView(_activeView);
+                LayoutRows();
             }
             finally
             {
@@ -376,62 +354,63 @@ namespace PoE.dlls.Gamble.UI
 
         private void OnScrollPanelLayout()
         {
-            if (_inLayout || _activeView is null)
+            if (_inLayout)
                 return;
 
             int width = GetViewportWidth();
-            if (width > 0 && width != _activeView.Host.Width)
+            if (width > 0 && width != _rowsHost.Width)
                 LayoutActiveView();
         }
 
         private void ScheduleViewportRelayout()
         {
-            if (!IsHandleCreated || _relayoutScheduled || _activeView is null)
+            if (!IsHandleCreated || _relayoutScheduled)
                 return;
 
             _relayoutScheduled = true;
             BeginInvoke(() =>
             {
                 _relayoutScheduled = false;
-                if (_activeView is null)
-                    return;
-
                 int width = GetViewportWidth();
-                if (width > 0 && width != _activeView.Host.Width)
+                if (width > 0 && width != _rowsHost.Width)
                     LayoutActiveView();
             });
         }
 
-        private void LayoutView(PresetView view)
+        private void LayoutRows()
         {
-            ApplyRowLayout(view, GetViewportWidth());
+            int width = GetViewportWidth();
+            ApplyRowLayout(width);
 
-            int contentHeight = Math.Max(RowHeight, view.Rows.Count * RowHeight);
-            view.Host.Height = contentHeight;
+            int contentHeight = Math.Max(RowHeight, _rows.Count * RowHeight);
             _rowsHost.Height = contentHeight;
 
             if (contentHeight <= _scrollPanel.ClientSize.Height)
-                _scrollPanel.AutoScrollPosition = new Point(0, 0);
+            {
+                Point scroll = _scrollPanel.AutoScrollPosition;
+                if (scroll.X != 0 || scroll.Y != 0)
+                    _scrollPanel.AutoScrollPosition = new Point(0, 0);
+            }
 
-            // Scrollbar show/hide changes client width without always raising Resize.
             int widthAfter = GetViewportWidth();
-            if (widthAfter != view.Host.Width)
-                ApplyRowLayout(view, widthAfter);
+            if (widthAfter != _rowsHost.Width)
+                ApplyRowLayout(widthAfter);
 
             ScheduleViewportRelayout();
         }
 
         private int GetViewportWidth() => Math.Max(0, _scrollPanel.ClientSize.Width);
 
-        private void ApplyRowLayout(PresetView view, int rowWidth)
+        private void ApplyRowLayout(int rowWidth)
         {
-            view.Host.Width = rowWidth;
             _rowsHost.Width = rowWidth;
 
-            for (int i = 0; i < view.Rows.Count; i++)
+            for (int i = 0; i < _rows.Count; i++)
             {
-                view.Rows[i].Location = new Point(0, i * RowHeight);
-                view.Rows[i].SetWidth(rowWidth);
+                var location = new Point(0, i * RowHeight);
+                if (_rows[i].Location != location)
+                    _rows[i].Location = location;
+                _rows[i].SetWidth(rowWidth);
             }
         }
 
@@ -458,11 +437,10 @@ namespace PoE.dlls.Gamble.UI
                 Font = UiFont,
             };
 
-        private sealed class PresetView(Panel host, List<GambleRuleRowControl> rows)
-        {
-            public Panel Host { get; } = host;
-            public List<GambleRuleRowControl> Rows { get; } = rows;
-        }
+        private const int WM_SETREDRAW = 0x000B;
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
         private sealed class GambleRuleRowControl : Panel
         {
@@ -472,7 +450,7 @@ namespace PoE.dlls.Gamble.UI
                 "Eater of Worlds",
             ];
 
-            private readonly GambleType _modeType;
+            private GambleType _modeType;
             private GambleRuleRow _rule;
             private readonly FlatComboBox _role;
             private readonly FlatTextBox _typeFilter;
@@ -573,6 +551,26 @@ namespace PoE.dlls.Gamble.UI
                 ApplyEldritchMode(_modeType == GambleType.Eldritch);
             }
 
+            internal void Load(GambleRuleRow rule, GambleType type)
+            {
+                _rule = rule;
+                _modeType = type;
+                SetText(_typeFilter._textBox, ModSpawnTagDisplay.GetDisplayName(rule.ItemTypeFilter));
+                SetText(_tier._textBox, rule.Tier.ToString());
+                SetText(_content._textBox, rule.Content);
+                int influence = rule.EldritchInfluence == EldritchInfluence.EaterOfWorlds ? 1 : 0;
+                if (_influence.SelectedIndex != influence)
+                    _influence.SelectedIndex = influence;
+                ApplyGambleType(type);
+                ApplyEldritchMode(type == GambleType.Eldritch);
+            }
+
+            private static void SetText(TextBox textBox, string value)
+            {
+                if (!string.Equals(textBox.Text, value, StringComparison.Ordinal))
+                    textBox.Text = value;
+            }
+
             internal void ApplyGambleType(GambleType type)
             {
                 bool roleVisible = RuleRoleMapper.IsRoleColumnVisible(type);
@@ -585,11 +583,40 @@ namespace PoE.dlls.Gamble.UI
 
             private void ConfigureRoleCombo(GambleType type)
             {
-                _role.Items.Clear();
-                foreach (RuleRole role in RuleRoleMapper.GetRolesForMode(type))
-                    _role.Items.Add(RuleRoleMapper.GetDisplayName(role));
+                IReadOnlyList<RuleRole> roles = RuleRoleMapper.GetRolesForMode(type);
+                if (!RoleListAlreadyShown(roles))
+                {
+                    _role.BeginUpdate();
+                    try
+                    {
+                        _role.Items.Clear();
+                        foreach (RuleRole role in roles)
+                            _role.Items.Add(RuleRoleMapper.GetDisplayName(role));
+                    }
+                    finally
+                    {
+                        _role.EndUpdate();
+                    }
+                }
 
                 SelectRole(RuleRoleMapper.FromPriority(type, _rule.Priority, _rule.Content));
+            }
+
+            private bool RoleListAlreadyShown(IReadOnlyList<RuleRole> roles)
+            {
+                if (_role.Items.Count != roles.Count)
+                    return false;
+
+                for (int i = 0; i < roles.Count; i++)
+                {
+                    if (!string.Equals(
+                            _role.Items[i]?.ToString(),
+                            RuleRoleMapper.GetDisplayName(roles[i]),
+                            StringComparison.Ordinal))
+                        return false;
+                }
+
+                return true;
             }
 
             private void SelectRole(RuleRole role)
@@ -650,10 +677,15 @@ namespace PoE.dlls.Gamble.UI
 
             public void SetWidth(int width)
             {
-                Width = width;
                 const int removeReserve = 28;
-                _content.Width = Math.Max(59, width - _content.Left - removeReserve);
-                _remove.Location = new Point(width - _remove.Width - 4, 5);
+                int contentWidth = Math.Max(59, width - _content.Left - removeReserve);
+                var removeAt = new Point(Math.Max(0, width - _remove.Width - 4), 5);
+                if (Width == width && _content.Width == contentWidth && _remove.Location == removeAt)
+                    return;
+
+                Width = width;
+                _content.Width = contentWidth;
+                _remove.Location = removeAt;
                 _remove.BringToFront();
             }
 

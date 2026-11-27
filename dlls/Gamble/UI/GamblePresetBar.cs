@@ -62,25 +62,52 @@ namespace PoE.dlls.Gamble.UI
                 return;
 
             _suppressEvents = true;
-
-            var store = _modifiers.GetModeStore(_modifiers.GambleType);
-            _combo.BeginUpdate();
             try
             {
-                _combo.Items.Clear();
-                foreach (GamblePreset preset in store.Presets)
-                    _combo.Items.Add(preset.Name);
+                GambleModeStore store = _modifiers.GetModeStore(_modifiers.GambleType);
+                if (PresetListUnchanged(store))
+                {
+                    UpdateRemoveButtonState(store);
+                    return;
+                }
 
-                _combo.SelectedItem = store.ActivePresetName;
+                _combo.BeginUpdate();
+                try
+                {
+                    _combo.Items.Clear();
+                    foreach (GamblePreset preset in store.Presets)
+                        _combo.Items.Add(preset.Name);
+
+                    _combo.SelectedItem = store.ActivePresetName;
+                }
+                finally
+                {
+                    _combo.EndUpdate();
+                }
+
+                UpdateRemoveButtonState(store);
             }
             finally
             {
-                _combo.EndUpdate();
+                _suppressEvents = false;
+            }
+        }
+
+        private bool PresetListUnchanged(GambleModeStore store)
+        {
+            if (_combo.Items.Count != store.Presets.Count)
+                return false;
+
+            for (int i = 0; i < store.Presets.Count; i++)
+            {
+                if (!string.Equals(_combo.Items[i]?.ToString(), store.Presets[i].Name, StringComparison.Ordinal))
+                    return false;
             }
 
-            UpdateRemoveButtonState(store);
-
-            _suppressEvents = false;
+            return string.Equals(
+                _combo.SelectedItem?.ToString(),
+                store.ActivePresetName,
+                StringComparison.OrdinalIgnoreCase);
         }
 
         private void OnPresetSelectionChanged()

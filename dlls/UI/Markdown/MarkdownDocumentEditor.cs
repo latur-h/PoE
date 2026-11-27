@@ -35,6 +35,8 @@ namespace PoE.dlls.UI.Markdown
         private bool _exitEditScheduled;
         private bool _updatingActivity;
         private bool _suspendInFlight;
+        private bool _webViewStartRequested;
+        private bool _renderWanted;
         private int _contentGeneration;
         private Form? _hostForm;
         private TabControl? _hostTabs;
@@ -95,8 +97,6 @@ namespace PoE.dlls.UI.Markdown
 
             Controls.Add(_surface);
             Controls.Add(_statusLabel);
-
-            InitializeWebView();
         }
 
         public event EventHandler? MarkdownChanged;
@@ -179,7 +179,7 @@ namespace PoE.dlls.UI.Markdown
         protected override void OnVisibleChanged(EventArgs e)
         {
             base.OnVisibleChanged(e);
-            UpdateWebViewActivity();
+            SyncWebViewWithVisibility();
         }
 
         protected override void Dispose(bool disposing)
@@ -431,7 +431,32 @@ namespace PoE.dlls.UI.Markdown
         private void HostTabs_SelectedIndexChanged(object? sender, EventArgs e)
         {
             if (!IsDisposed)
-                UpdateWebViewActivity();
+                SyncWebViewWithVisibility();
+        }
+
+        private void SyncWebViewWithVisibility()
+        {
+            if (IsDisposed)
+                return;
+
+            bool render = ShouldRenderPreview();
+            if (render)
+                EnsureWebViewStarted();
+
+            if (!_webViewReady || render == _renderWanted)
+                return;
+
+            _renderWanted = render;
+            UpdateWebViewActivity();
+        }
+
+        private void EnsureWebViewStarted()
+        {
+            if (_webViewStartRequested || IsDisposed)
+                return;
+
+            _webViewStartRequested = true;
+            InitializeWebView();
         }
 
         private bool ShouldRenderPreview()
@@ -460,18 +485,15 @@ namespace PoE.dlls.UI.Markdown
             try
             {
                 bool render = ShouldRenderPreview();
+                _renderWanted = render;
                 SetPreviewRendered(render);
-                if (render)
-                {
-                    if (_preview.CoreWebView2.IsSuspended)
-                        _preview.CoreWebView2.Resume();
+                if (!render)
+                    return;
 
-                    ApplyPreviewContent();
-                }
-                else
-                {
-                    SuspendPreview();
-                }
+                if (_preview.CoreWebView2.IsSuspended)
+                    _preview.CoreWebView2.Resume();
+
+                ApplyPreviewContent();
             }
             finally
             {

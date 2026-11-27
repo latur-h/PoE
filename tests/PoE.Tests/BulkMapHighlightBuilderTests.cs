@@ -34,6 +34,30 @@ public class BulkMapHighlightBuilderTests
     }
 
     [Fact]
+    public void ResolveColor_PassedWithFewerThanSixAffixes_ReturnsRed()
+    {
+        var eval = new MapRulesResult(true, true, true, 4, 4, MapRuleFailure.None, true);
+
+        Assert.Equal(BulkMapHighlightColor.Red, BulkMapHighlightBuilder.ResolveColor(eval));
+    }
+
+    [Fact]
+    public void ResolveColor_PassedWithSevenAffixes_ReturnsRed()
+    {
+        var eval = new MapRulesResult(true, true, true, 7, 7, MapRuleFailure.None, true);
+
+        Assert.Equal(BulkMapHighlightColor.Red, BulkMapHighlightBuilder.ResolveColor(eval));
+    }
+
+    [Fact]
+    public void ResolveColor_FailedRulesWithEightAffixes_ReturnsRed()
+    {
+        var eval = new MapRulesResult(true, true, true, 8, 8, MapRuleFailure.Exclude, false);
+
+        Assert.Equal(BulkMapHighlightColor.Red, BulkMapHighlightBuilder.ResolveColor(eval));
+    }
+
+    [Fact]
     public void GetCellRectangle_UsesGridStep()
     {
         var grid = new GambleMapBulkSettings

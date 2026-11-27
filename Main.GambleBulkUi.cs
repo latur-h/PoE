@@ -30,6 +30,7 @@ namespace PoE
         private Button? _button_GambleEmptySlotsRegister;
         private bool _bulkAnchorCaptureArmed;
         private bool _gambleTabUiReady;
+        private bool _gambleModeLoaded;
         private bool _showGambleBulkPanel;
         private bool _bulkLastCellCaptureArmed;
 
@@ -326,11 +327,10 @@ namespace PoE
         private void FinalizeGambleTabUi()
         {
             _gambleTabUiReady = true;
-            LoadGambleModeIntoUi();
             Shown += (_, _) =>
             {
-                LayoutGambleTab();
-                PreloadTabContentCaches();
+                if (tabControl_Main.SelectedTab == tabPage_Gamble)
+                    LayoutGambleTab();
             };
         }
 
@@ -362,12 +362,15 @@ namespace PoE
             if (_groupBox_GambleBulk is null)
                 return;
 
-            _showGambleBulkPanel = _settings.Modifiers.GambleType is GambleType.Map or GambleType.MapExalt or GambleType.MapT17;
+            bool show = _settings.Modifiers.GambleType is GambleType.Map or GambleType.MapExalt or GambleType.MapT17;
+            if (show == _showGambleBulkPanel && _groupBox_GambleBulk.Visible == show)
+                return;
+
+            _showGambleBulkPanel = show;
 
             if (!_gambleTabUiReady)
             {
-                if (_groupBox_GambleBulk is not null)
-                    _groupBox_GambleBulk.Visible = false;
+                _groupBox_GambleBulk.Visible = false;
                 return;
             }
 

@@ -8,6 +8,10 @@ namespace PoE.dlls.Style
 {
     public class FlatTabControl : TabControl
     {
+        private static readonly Font HeaderFont = new("Roboto", 16, FontStyle.Regular, GraphicsUnit.Pixel);
+        private static readonly SolidBrush HeaderFill = new(StaticColors.BackGround);
+        private static readonly Pen UnderlinePen = new(StaticColors.Underline, 1);
+
         public FlatTabControl()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
@@ -19,33 +23,25 @@ namespace PoE.dlls.Style
         }
         protected override void OnPaint(PaintEventArgs e)
         {
-            base.OnPaint(e);
-
-            for (int i = 0; i < this.TabCount; i++)
-            {
+            for (int i = 0; i < TabCount; i++)
                 DrawTabHeader(e.Graphics, i);
-            }
         }
         private void DrawTabHeader(Graphics g, int index)
         {
-            var tab = this.TabPages[index];
-            var isSelected = (index == this.SelectedIndex);
-            var bounds = this.GetTabRect(index);
+            TabPage tab = TabPages[index];
+            bool isSelected = index == SelectedIndex;
+            Rectangle bounds = GetTabRect(index);
 
-            g.FillRectangle(new SolidBrush(StaticColors.BackGround), bounds);
+            g.FillRectangle(HeaderFill, bounds);
 
-            var font = new Font("Roboto", 16, FontStyle.Regular, GraphicsUnit.Pixel);
-            var text = tab.Text;
-            var color = isSelected ? StaticColors.TabControlSelectedForeGround : StaticColors.TabControlForeGround;
+            Color color = isSelected ? StaticColors.TabControlSelectedForeGround : StaticColors.TabControlForeGround;
+            TextRenderer.DrawText(g, tab.Text, HeaderFont, bounds, color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
 
-            TextRenderer.DrawText(g, text, font, bounds, color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            if (!isSelected)
+                return;
 
-            if (isSelected)
-            {
-                using var underlinePen = new Pen(StaticColors.Underline, 1);
-                for (int i = 0; i < 3; i++)
-                    g.DrawLine(underlinePen, bounds.Left, bounds.Bottom - 1 - i, bounds.Right, bounds.Bottom - 1 - i);
-            }
+            for (int i = 0; i < 3; i++)
+                g.DrawLine(UnderlinePen, bounds.Left, bounds.Bottom - 1 - i, bounds.Right, bounds.Bottom - 1 - i);
         }
         protected override void OnPaintBackground(PaintEventArgs e)
         {
