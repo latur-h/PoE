@@ -1,0 +1,29 @@
+<UserControl x:Class="PoE.Controls.SkeletonBone"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             Height="{Binding BoneHeight, ElementName=Root}"
+             Width="{Binding BoneWidth, ElementName=Root}"
+             HorizontalAlignment="Stretch">
+    <UserControl.Resources>
+        <Storyboard x:Key="Shimmer" RepeatBehavior="Forever">
+            <DoubleAnimation Storyboard.TargetName="Sheen"
+                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                             From="-180" To="420" Duration="0:0:1.4"/>
+        </Storyboard>
+    </UserControl.Resources>
+    <Border x:Name="Shape" Background="#2A2C31" CornerRadius="4" ClipToBounds="True">
+        <Rectangle x:Name="Sheen" Width="120" HorizontalAlignment="Left" RenderTransformOrigin="0,0">
+            <Rectangle.RenderTransform>
+                <TranslateTransform X="-180"/>
+            </Rectangle.RenderTransform>
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#002A2C31" Offset="0"/>
+                    <GradientStop Color="#333F4147" Offset="0.5"/>
+                    <GradientStop Color="#002A2C31" Offset="1"/>
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+    </Border>
+</UserControl>

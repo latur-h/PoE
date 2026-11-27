@@ -1,0 +1,98 @@
+<UserControl x:Class="PoE.Pages.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:auto="clr-namespace:PoE.Automation">
+    <StackPanel>
+        <TextBlock Text="Settings" Style="{StaticResource PageTitle}"/>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Gamble" Style="{StaticResource SectionTitle}"/>
+                <UniformGrid Columns="2" Margin="0,0,0,4">
+                    <StackPanel Margin="0,0,12,8">
+                        <TextBlock Text="Start" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="GambleStart" Margin="0,4,0,0" auto:KeyBox.IsCapture="True" auto:KeyBox.KeyCaptured="Hotkey_Captured"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,8">
+                        <TextBlock Text="Stop" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="GambleStop" Margin="0,4,0,0" auto:KeyBox.IsCapture="True" auto:KeyBox.KeyCaptured="Hotkey_Captured"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,8">
+                        <TextBlock Text="Position" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="GamblePosition" Margin="0,4,0,0" auto:KeyBox.IsCapture="True" auto:KeyBox.KeyCaptured="Hotkey_Captured"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,8">
+                        <TextBlock Text="Delay" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="GambleDelay" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="Speed" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="GambleSpeed" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </UniformGrid>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Flasks" Style="{StaticResource SectionTitle}"/>
+                <UniformGrid Columns="2">
+                    <StackPanel Margin="0,0,12,8">
+                        <TextBlock Text="Register" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="FlaskRegister" Margin="0,4,0,0" auto:KeyBox.IsCapture="True" auto:KeyBox.KeyCaptured="Hotkey_Captured"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,8">
+                        <TextBlock Text="Drink" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="FlaskDrink" Margin="0,4,0,0" auto:KeyBox.IsCapture="True" auto:KeyBox.KeyCaptured="Hotkey_Captured"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,8">
+                        <TextBlock Text="Stop" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="FlaskStop" Margin="0,4,0,0" auto:KeyBox.IsCapture="True" auto:KeyBox.KeyCaptured="Hotkey_Captured"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,8">
+                        <TextBlock Text="Poll" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="FlaskPoll" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,8">
+                        <TextBlock Text="Key" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="FlaskKey" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,8">
+                        <TextBlock Text="HP/MP" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="FlaskHpMp" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="Utility" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="FlaskUtility" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,0">
+                        <TextBlock Text="Tincture" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="FlaskTincture" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </UniformGrid>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Game data" Style="{StaticResource SectionTitle}"/>
+                <TextBlock Text="Game folder" Style="{StaticResource FieldLabel}"/>
+                <DockPanel Margin="0,4,0,8">
+                    <Button DockPanel.Dock="Right" Content="Browse…" Style="{StaticResource QuietButton}" Margin="8,0,0,0" Click="Browse_Click"/>
+                    <TextBox x:Name="GameFolder"/>
+                </DockPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="RefreshMods" Content="Refresh mod list" Style="{StaticResource QuietButton}" Click="RefreshMods_Click"/>
+                    <TextBlock x:Name="ModCacheStatus"
+                               Foreground="{StaticResource MutedBrush}"
+                               VerticalAlignment="Center"
+                               Margin="12,0,0,0"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Input" Style="{StaticResource SectionTitle}"/>
+                <TextBlock Text="Process name" Style="{StaticResource FieldLabel}"/>
+                <TextBox x:Name="ProcessName" Width="280" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

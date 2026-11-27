@@ -1,0 +1,152 @@
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Microsoft.Web.WebView2.Core;
+using PoE.Config;
+using PoE.Notes;
+
+namespace PoE.Pages;
+
+public partial class NotesPage : UserControl
+{
+    private readonly List<NotesProfileConfig> _profiles;
+    private int _shown = -1;
+    private bool _editing;
+    private bool _webReady;
+    private string _markdown = "";
+
+    public NotesPage(UserConfig config)
+    {
+        InitializeComponent();
+        _profiles = config.Notes?.Profiles ?? [];
+        foreach (var profile in _profiles)
+            ProfileBox.Items.Add(string.IsNullOrWhiteSpace(profile.Name) ? "Default" : profile.Name);
+
+        Loaded += async (_, _) => await EnsurePreviewAsync();
+        var active = config.Notes?.ActiveProfileName;
+        var index = _profiles.FindIndex(p => string.Equals(p.Name, active, StringComparison.OrdinalIgnoreCase));
+        ProfileBox.SelectedIndex = index >= 0 ? index : (_profiles.Count > 0 ? 0 : -1);
+    }
+
+    private async Task EnsurePreviewAsync()
+    {
+        if (_webReady)
+            return;
+        try
+        {
+            await Preview.EnsureCoreWebView2Async();
+            Preview.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            Preview.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
+            Preview.CoreWebView2.Settings.IsZoomControlEnabled = false;
+            Preview.CoreWebView2.WebMessageReceived += OnWebMessage;
+            _webReady = true;
+            if (!_editing)
+                ShowDocument();
+        }
+        catch (Exception)
+        {
+            Status.Text = "Preview unavailable — install WebView2 Runtime to render notes.";
+        }
+    }
+
+    private void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
+    {
+        var raw = args.TryGetWebMessageAsString();
+        if (string.Equals(raw, "edit", StringComparison.Ordinal))
+        {
+            Dispatcher.Invoke(EnterEdit);
+            return;
+        }
+
+        if (!raw.StartsWith('{'))
+            return;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(raw);
+            if (!string.Equals(doc.RootElement.GetProperty("type").GetString(), "copy", StringComparison.Ordinal))
+                return;
+            var text = doc.RootElement.GetProperty("text").GetString();
+            if (string.IsNullOrEmpty(text))
+                return;
+            Dispatcher.Invoke(() => Clipboard.SetText(text));
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private void ProfileBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        CommitShown();
+        _shown = ProfileBox.SelectedIndex;
+        _markdown = _shown >= 0 && _shown < _profiles.Count ? _profiles[_shown].Markdown ?? "" : "";
+        if (_editing)
+        {
+            Editor.Text = _markdown;
+            return;
+        }
+
+        ShowDocument();
+    }
+
+    private void Edit_Click(object sender, RoutedEventArgs e) => EnterEdit();
+
+    private void Preview_Click(object sender, RoutedEventArgs e) => ExitEdit();
+
+    private void Editor_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
+            return;
+        e.Handled = true;
+        ExitEdit();
+    }
+
+    private void EnterEdit()
+    {
+        if (_editing)
+            return;
+        _editing = true;
+        Editor.Text = _markdown;
+        Editor.Visibility = Visibility.Visible;
+        Preview.Visibility = Visibility.Collapsed;
+        Status.Text = "Edit — Esc or Preview to save.";
+        Editor.Focus();
+        Editor.CaretIndex = Editor.Text.Length;
+    }
+
+    private void ExitEdit()
+    {
+        if (_editing)
+        {
+            _markdown = Editor.Text;
+            if (_shown >= 0 && _shown < _profiles.Count)
+            {
+                _profiles[_shown].Markdown = _markdown;
+                UserConfigFile.UpdateNotesMarkdown(_profiles[_shown].Name, _markdown);
+            }
+        }
+
+        _editing = false;
+        Editor.Visibility = Visibility.Collapsed;
+        Preview.Visibility = Visibility.Visible;
+        Status.Text = "Preview — double-click to edit. Copy uses plain text.";
+        ShowDocument();
+    }
+
+    private void CommitShown()
+    {
+        if (!_editing || _shown < 0 || _shown >= _profiles.Count)
+            return;
+        _profiles[_shown].Markdown = Editor.Text;
+        UserConfigFile.UpdateNotesMarkdown(_profiles[_shown].Name, Editor.Text);
+    }
+
+    private void ShowDocument()
+    {
+        if (!_webReady || Preview.CoreWebView2 == null || _editing)
+            return;
+        Preview.CoreWebView2.NavigateToString(NotesPreview.ToPreviewDocument(_markdown));
+    }
+}

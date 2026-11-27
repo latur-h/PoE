@@ -1,0 +1,263 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+
+namespace PoE.Config;
+
+public static class UserConfigFile
+{
+    public static string FilePath { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "PoE",
+        "userSettings.json");
+
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        NumberHandling = JsonNumberHandling.AllowReadingFromString,
+    };
+
+    public static UserConfig Load()
+    {
+        try
+        {
+            if (!File.Exists(FilePath))
+                return new UserConfig();
+
+            return JsonSerializer.Deserialize<UserConfig>(File.ReadAllText(FilePath), Options) ?? new UserConfig();
+        }
+        catch
+        {
+            return new UserConfig();
+        }
+    }
+
+    public static void UpdateGameData(string folder, int entryCount, DateTime refreshedUtc)
+    {
+        Update(root =>
+        {
+            var game = ObjectOf(root, "GameData");
+            game["GameFolderPath"] = folder;
+            game["ModCacheEntryCount"] = entryCount;
+            game["ModCacheRefreshedUtc"] = refreshedUtc;
+        });
+    }
+
+    public static void UpdateNotesMarkdown(string profileName, string markdown)
+    {
+        Update(root =>
+        {
+            var notes = ObjectOf(root, "Notes");
+            var profiles = notes["Profiles"] as JsonArray ?? new JsonArray();
+            notes["Profiles"] = profiles;
+            foreach (var profile in profiles)
+            {
+                if (profile is not JsonObject item)
+                    continue;
+                if (!string.Equals(item["Name"]?.GetValue<string>(), profileName, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                item["Markdown"] = markdown;
+                return;
+            }
+        });
+    }
+
+    private static void Update(Action<JsonObject> edit)
+    {
+        try
+        {
+            if (!File.Exists(FilePath))
+                return;
+            if (JsonNode.Parse(File.ReadAllText(FilePath)) is not JsonObject root)
+                return;
+            edit(root);
+            File.WriteAllText(FilePath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch
+        {
+        }
+    }
+
+    private static JsonObject ObjectOf(JsonObject root, string name)
+    {
+        if (root[name] is JsonObject existing)
+            return existing;
+        var created = new JsonObject();
+        root[name] = created;
+        return created;
+    }
+}
+
+public sealed class UserConfig
+{
+    public Dictionary<string, FlaskConfig> Flasks { get; set; } = [];
+    public FlaskControlsConfig FlaskControls { get; set; } = new();
+    public ModifiersConfig Modifiers { get; set; } = new();
+    public GameDataConfig GameData { get; set; } = new();
+    public MacroSettingsConfig Macros { get; set; } = new();
+    public NotesConfig Notes { get; set; } = new();
+    public string InputProcessName { get; set; } = "";
+    public int WindowWidth { get; set; }
+    public int WindowHeight { get; set; }
+
+    public string EffectiveProcessName =>
+        string.IsNullOrWhiteSpace(InputProcessName) ? "PathOfExile.exe" : InputProcessName.Trim();
+}
+
+public sealed class FlaskConfig
+{
+    public bool Active { get; set; }
+    public string Key { get; set; } = "";
+    public string FlaskType { get; set; } = "HP";
+    public int Percent { get; set; }
+}
+
+public sealed class FlaskControlsConfig
+{
+    public string RegisterKey { get; set; } = "";
+    public string DrinkKey { get; set; } = "";
+    public string StopKey { get; set; } = "";
+    public int Delay { get; set; }
+    public int KeyPressDelay { get; set; }
+    public int HpMpCooldown { get; set; }
+    public int UtilityCooldown { get; set; }
+    public int TinctureCooldown { get; set; }
+}
+
+public sealed class ModifiersConfig
+{
+    public string GetCoorinatesKey { get; set; } = "";
+    public string GamblerStart { get; set; } = "";
+    public string GamblerStop { get; set; } = "";
+    public int GambleType { get; set; }
+    public MapBulkConfig MapBulk { get; set; } = new();
+    public int Delay { get; set; }
+    public double Speed { get; set; }
+    public Dictionary<string, GambleModeConfig> ModeStores { get; set; } = [];
+    public ItemCoordinatesConfig Items { get; set; } = new();
+    public OrbCoordinatesConfig Orbs { get; set; } = new();
+}
+
+public sealed class MapBulkConfig
+{
+    public bool BulkInventory { get; set; }
+    public bool CorruptOnSuccess { get; set; }
+    public bool CorruptRequireEightMods { get; set; }
+    public int BrokenMapDisposition { get; set; }
+    public PointConfig CellAnchor { get; set; } = new();
+    public PointConfig CellEnd { get; set; } = new();
+    public int RefreshDelayMs { get; set; }
+    public bool FastEmptyColorCheck { get; set; }
+    public List<EmptySlotConfig> EmptySlotSignatures { get; set; } = [];
+}
+
+public sealed class EmptySlotConfig
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    public string Color { get; set; } = "";
+}
+
+public sealed class PointConfig
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+
+    public string Text => $"{X}, {Y}";
+}
+
+public sealed class ItemCoordinatesConfig
+{
+    public PointConfig Default { get; set; } = new();
+    public PointConfig Harvest { get; set; } = new();
+    public PointConfig Essence { get; set; } = new();
+}
+
+public sealed class OrbCoordinatesConfig
+{
+    public PointConfig Alt { get; set; } = new();
+    public PointConfig Aug { get; set; } = new();
+    public PointConfig Chaos { get; set; } = new();
+    public PointConfig Chromatic { get; set; } = new();
+    public PointConfig Essence { get; set; } = new();
+    public PointConfig Alchemy { get; set; } = new();
+    public PointConfig Scouring { get; set; } = new();
+    public PointConfig Exalt { get; set; } = new();
+    public PointConfig Vaal { get; set; } = new();
+    public PointConfig EldritchExarch { get; set; } = new();
+    public PointConfig EldritchEater { get; set; } = new();
+    public PointConfig Craft { get; set; } = new();
+}
+
+public sealed class GambleModeConfig
+{
+    public string ActivePresetName { get; set; } = "";
+    public List<GamblePresetConfig> Presets { get; set; } = [];
+}
+
+public sealed class GamblePresetConfig
+{
+    public string Name { get; set; } = "";
+    public List<GambleRuleConfig> Rules { get; set; } = [];
+}
+
+public sealed class GambleRuleConfig
+{
+    public decimal Priority { get; set; }
+    public int ModifierType { get; set; }
+    public string ItemTypeFilter { get; set; } = "";
+    public int Tier { get; set; }
+    public string Content { get; set; } = "";
+    public int? EldritchInfluence { get; set; }
+}
+
+public sealed class GameDataConfig
+{
+    public string GameFolderPath { get; set; } = "";
+    public DateTime? ModCacheRefreshedUtc { get; set; }
+    public int ModCacheEntryCount { get; set; }
+}
+
+public sealed class MacroSettingsConfig
+{
+    public string EnableKey { get; set; } = "";
+    public bool FeatureEnabled { get; set; }
+    public bool OverlayEnabled { get; set; }
+    public int OverlayCorner { get; set; }
+    public MacroProfileConfig GlobalProfile { get; set; } = new();
+    public string ActiveBuildProfileName { get; set; } = "";
+    public List<MacroProfileConfig> BuildProfiles { get; set; } = [];
+}
+
+public sealed class MacroProfileConfig
+{
+    public string Name { get; set; } = "";
+    public List<MacroTriggerConfig> Triggers { get; set; } = [];
+}
+
+public sealed class MacroTriggerConfig
+{
+    public bool Active { get; set; }
+    public string TriggerKey { get; set; } = "";
+    public string FireSequence { get; set; } = "";
+    public int Behavior { get; set; }
+    public int KeyDelayMs { get; set; }
+    public int PixelX { get; set; }
+    public int PixelY { get; set; }
+    public string ExpectedColor { get; set; } = "";
+}
+
+public sealed class NotesConfig
+{
+    public string ActiveProfileName { get; set; } = "";
+    public List<NotesProfileConfig> Profiles { get; set; } = [];
+}
+
+public sealed class NotesProfileConfig
+{
+    public string Name { get; set; } = "";
+    public string Markdown { get; set; } = "";
+}

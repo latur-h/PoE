@@ -1,0 +1,32 @@
+<UserControl x:Class="PoE.Controls.AppTitleBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Height="36"
+             Background="{StaticResource PanelBrush}">
+    <DockPanel LastChildFill="False">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Button x:Name="MinButton"
+                    Style="{StaticResource CaptionButton}"
+                    Content="&#xE921;"
+                    ToolTip="Minimize"
+                    Visibility="{Binding ShowMinimize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"
+                    Click="Minimize_OnClick"/>
+            <Button x:Name="MaxButton"
+                    Style="{StaticResource CaptionButton}"
+                    Content="&#xE922;"
+                    ToolTip="Maximize"
+                    Visibility="{Binding ShowMaximize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"
+                    Click="Maximize_OnClick"/>
+            <Button Style="{StaticResource CaptionCloseButton}"
+                    Content="&#xE8BB;"
+                    ToolTip="Close"
+                    Click="Close_OnClick"/>
+        </StackPanel>
+        <TextBlock x:Name="TitleText"
+                   Text="PoE"
+                   VerticalAlignment="Center"
+                   Margin="14,0,0,0"
+                   Foreground="{StaticResource TextBrush}"
+                   FontSize="13"/>
+    </DockPanel>
+</UserControl>

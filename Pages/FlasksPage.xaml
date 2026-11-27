@@ -1,0 +1,53 @@
+<UserControl x:Class="PoE.Pages.FlasksPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:auto="clr-namespace:PoE.Automation">
+    <StackPanel>
+        <TextBlock Text="Flasks" Style="{StaticResource PageTitle}"/>
+        <ItemsControl ItemsSource="{Binding Flasks}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="5"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemContainerStyle>
+                <Style TargetType="ContentPresenter">
+                    <Setter Property="Margin" Value="0,0,10,0"/>
+                </Style>
+            </ItemsControl.ItemContainerStyle>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Style="{StaticResource Card}" Margin="0">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Slot}"
+                                       Style="{StaticResource SectionTitle}"
+                                       HorizontalAlignment="Center"
+                                       TextAlignment="Center"/>
+                            <CheckBox Content="Active" IsChecked="{Binding Active, Mode=OneWay}" Margin="0,0,0,8"/>
+                            <TextBlock Text="Key" Style="{StaticResource FieldLabel}"/>
+                            <TextBox Margin="0,4,0,8"
+                                     TextAlignment="Center"
+                                     auto:KeyBox.IsCapture="True"
+                                     Text="{Binding DisplayKey, Mode=OneWay}"/>
+                            <TextBlock Text="Flask type" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox Margin="0,4,0,8"
+                                      ItemsSource="{Binding DataContext.FlaskTypes, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                      SelectedItem="{Binding FlaskType, Mode=OneWay}"/>
+                            <TextBlock Text="Percent" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding Percent}" Margin="0,4,0,4" HorizontalAlignment="Center"/>
+                            <Slider Width="22"
+                                    Height="160"
+                                    Margin="0,4,0,0"
+                                    HorizontalAlignment="Center"
+                                    Orientation="Vertical"
+                                    IsDirectionReversed="True"
+                                    Minimum="0"
+                                    Maximum="100"
+                                    Value="{Binding Percent, Mode=TwoWay}"/>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

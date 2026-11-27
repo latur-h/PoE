@@ -1,0 +1,78 @@
+<UserControl x:Class="PoE.Pages.MacrosPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:auto="clr-namespace:PoE.Automation">
+    <StackPanel>
+        <TextBlock Text="Macros" Style="{StaticResource PageTitle}"/>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Feature hotkey" Style="{StaticResource SectionTitle}"/>
+                <StackPanel Orientation="Horizontal">
+                    <TextBox x:Name="EnableKey" Width="80" auto:KeyBox.IsCapture="True" auto:KeyBox.KeyCaptured="EnableKey_Captured"/>
+                    <CheckBox x:Name="FeatureEnabled" Content="Enabled" Margin="16,0,0,0"/>
+                    <CheckBox x:Name="OverlayEnabled" Content="Status overlay" Margin="16,0,0,0"/>
+                    <TextBlock Text="Corner" Style="{StaticResource FieldLabel}" Margin="16,0,8,0"/>
+                    <ComboBox x:Name="CornerBox" Width="140">
+                        <ComboBoxItem Content="Top left"/>
+                        <ComboBoxItem Content="Top right"/>
+                        <ComboBoxItem Content="Bottom left"/>
+                        <ComboBoxItem Content="Bottom right"/>
+                    </ComboBox>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,12">
+                    <Button DockPanel.Dock="Right" Content="Add macro" Style="{StaticResource QuietButton}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Profile" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="ProfileBox" Width="220" SelectionChanged="ProfileBox_OnSelectionChanged"/>
+                    </StackPanel>
+                </DockPanel>
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="50"/>
+                        <ColumnDefinition Width="110"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="90"/>
+                        <ColumnDefinition Width="70"/>
+                        <ColumnDefinition Width="130"/>
+                        <ColumnDefinition Width="90"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="On" Style="{StaticResource FieldLabel}"/>
+                    <TextBlock Grid.Column="1" Text="Trigger" Style="{StaticResource FieldLabel}"/>
+                    <TextBlock Grid.Column="2" Text="Fire sequence" Style="{StaticResource FieldLabel}"/>
+                    <TextBlock Grid.Column="3" Text="Behavior" Style="{StaticResource FieldLabel}"/>
+                    <TextBlock Grid.Column="4" Text="Delay" Style="{StaticResource FieldLabel}"/>
+                    <TextBlock Grid.Column="5" Text="Pixel" Style="{StaticResource FieldLabel}"/>
+                    <TextBlock Grid.Column="6" Text="Color" Style="{StaticResource FieldLabel}"/>
+                </Grid>
+                <ItemsControl x:Name="TriggerList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="50"/>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="90"/>
+                                    <ColumnDefinition Width="70"/>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="90"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox IsChecked="{Binding Active, Mode=OneWay}" VerticalAlignment="Center"/>
+                                <TextBox Grid.Column="1" Margin="0,0,8,0" Text="{Binding TriggerKey, Mode=OneWay}"/>
+                                <TextBox Grid.Column="2" Margin="0,0,8,0" MinHeight="56" AcceptsReturn="True" TextWrapping="Wrap" Text="{Binding FireSequence, Mode=OneWay}"/>
+                                <TextBox Grid.Column="3" Margin="0,0,8,0" VerticalAlignment="Top" Text="{Binding Behavior, Mode=OneWay}"/>
+                                <TextBox Grid.Column="4" Margin="0,0,8,0" VerticalAlignment="Top" Text="{Binding Delay, Mode=OneWay}"/>
+                                <TextBox Grid.Column="5" Margin="0,0,8,0" VerticalAlignment="Top" IsReadOnly="True" Text="{Binding Pixel, Mode=OneWay}"/>
+                                <TextBox Grid.Column="6" VerticalAlignment="Top" IsReadOnly="True" Text="{Binding Color, Mode=OneWay}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
