@@ -17,7 +17,7 @@ using Poss.Win.Automation.GlobalHotKeys;
 
 namespace PoE
 {
-    public partial class Main : Form
+    public partial class Main : Form, IGambleHost
     {
         private readonly InputSimulatorHost _inputHost;
         private readonly GlobalHotKeyManager _hotkeys;

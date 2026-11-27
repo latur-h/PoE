@@ -35,6 +35,64 @@ public static class UserConfigFile
         }
     }
 
+    public static void UpdateGameFolder(string folder)
+    {
+        Update(root => ObjectOf(root, "GameData")["GameFolderPath"] = folder);
+    }
+
+    public static void UpdateInputProcessName(string stored)
+    {
+        Update(root => root["InputProcessName"] = stored);
+    }
+
+    public static void UpdateFlaskControls(FlaskControlsConfig controls)
+    {
+        Update(root =>
+        {
+            var node = ObjectOf(root, "FlaskControls");
+            node["RegisterKey"] = controls.RegisterKey ?? "";
+            node["DrinkKey"] = controls.DrinkKey ?? "";
+            node["StopKey"] = controls.StopKey ?? "";
+            node["Delay"] = controls.Delay;
+            node["KeyPressDelay"] = controls.KeyPressDelay;
+            node["HpMpCooldown"] = controls.HpMpCooldown;
+            node["UtilityCooldown"] = controls.UtilityCooldown;
+            node["TinctureCooldown"] = controls.TinctureCooldown;
+        });
+    }
+
+    public static void UpdateGambleSettings(ModifiersConfig mods)
+    {
+        Update(root =>
+        {
+            var node = ObjectOf(root, "Modifiers");
+            node["GetCoorinatesKey"] = mods.GetCoorinatesKey ?? "";
+            node["GamblerStart"] = mods.GamblerStart ?? "";
+            node["GamblerStop"] = mods.GamblerStop ?? "";
+            node["Delay"] = mods.Delay;
+            node["Speed"] = mods.Speed;
+        });
+    }
+
+    public static void UpdateFlaskRegistration(string slot, FlaskConfig flask)
+    {
+        Update(root =>
+        {
+            if (root["Flasks"] is not JsonObject flasks)
+            {
+                flasks = new JsonObject();
+                root["Flasks"] = flasks;
+            }
+
+            var item = flasks[slot] as JsonObject ?? new JsonObject();
+            flasks[slot] = item;
+            item["IsRegistered"] = flask.IsRegistered;
+            item["RegisteredTopArgb"] = flask.RegisteredTopArgb;
+            item["RegisteredBottomArgb"] = flask.RegisteredBottomArgb;
+            item["RegisteredSampleArgb"] = new JsonArray(flask.RegisteredSampleArgb.Select(value => JsonValue.Create(value)).ToArray());
+        });
+    }
+
     public static void UpdateGameData(string folder, int entryCount, DateTime refreshedUtc)
     {
         Update(root =>
@@ -43,6 +101,27 @@ public static class UserConfigFile
             game["GameFolderPath"] = folder;
             game["ModCacheEntryCount"] = entryCount;
             game["ModCacheRefreshedUtc"] = refreshedUtc;
+        });
+    }
+
+    public static void UpdateMacroState(
+        bool featureEnabled,
+        bool overlayEnabled,
+        int overlayCorner,
+        string enableKey,
+        string activeProfile,
+        IReadOnlyList<(Guid Id, bool Active)> triggers)
+    {
+        Update(root =>
+        {
+            var macros = ObjectOf(root, "Macros");
+            macros["FeatureEnabled"] = featureEnabled;
+            macros["OverlayEnabled"] = overlayEnabled;
+            macros["OverlayCorner"] = overlayCorner;
+            macros["EnableKey"] = enableKey;
+            macros["ActiveBuildProfileName"] = activeProfile;
+            foreach (var (id, active) in triggers)
+                SetTriggerActive(macros, id, active);
         });
     }
 
@@ -81,6 +160,34 @@ public static class UserConfigFile
         }
     }
 
+    private static void SetTriggerActive(JsonObject macros, Guid id, bool active)
+    {
+        if (macros["GlobalProfile"] is JsonObject global)
+            SetProfileTriggerActive(global, id, active);
+        if (macros["BuildProfiles"] is not JsonArray builds)
+            return;
+        foreach (var profile in builds)
+        {
+            if (profile is JsonObject item)
+                SetProfileTriggerActive(item, id, active);
+        }
+    }
+
+    private static void SetProfileTriggerActive(JsonObject profile, Guid id, bool active)
+    {
+        if (profile["Triggers"] is not JsonArray triggers)
+            return;
+        foreach (var node in triggers)
+        {
+            if (node is not JsonObject trigger)
+                continue;
+            var text = trigger["Id"]?.GetValue<string>();
+            if (!Guid.TryParse(text, out var found) || found != id)
+                continue;
+            trigger["Active"] = active;
+        }
+    }
+
     private static JsonObject ObjectOf(JsonObject root, string name)
     {
         if (root[name] is JsonObject existing)
@@ -110,6 +217,10 @@ public sealed class UserConfig
 public sealed class FlaskConfig
 {
     public bool Active { get; set; }
+    public bool IsRegistered { get; set; }
+    public int RegisteredTopArgb { get; set; }
+    public int RegisteredBottomArgb { get; set; }
+    public List<int> RegisteredSampleArgb { get; set; } = [];
     public string Key { get; set; } = "";
     public string FlaskType { get; set; } = "HP";
     public int Percent { get; set; }

@@ -7,7 +7,7 @@ namespace PoE.dlls.Gamble.Modes
 {
     public class Essence : IGamba
     {
-        private readonly Main _main;
+        private readonly IGambleHost _main;
         private readonly InputSimulatorHost inputHost;
         private readonly double speed;
         private readonly TimeSpan delay;
@@ -18,7 +18,7 @@ namespace PoE.dlls.Gamble.Modes
         private readonly CancellationToken _token;
         private readonly GambleItemClipboardHelper.HashState _hashState = new();
 
-        public Essence(Main main, InputSimulatorHost inputHost, CancellationTokenSource cts, TimeSpan delay, double speed, Coordinates item, Coordinates orb, List<Rule> rules)
+        public Essence(IGambleHost main, InputSimulatorHost inputHost, CancellationTokenSource cts, TimeSpan delay, double speed, Coordinates item, Coordinates orb, List<Rule> rules)
         {
             _main = main;
             this.inputHost = inputHost;

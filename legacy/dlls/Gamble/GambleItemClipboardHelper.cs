@@ -41,7 +41,7 @@ namespace PoE.dlls.Gamble
         }
 
         public static async Task<string?> CopyAndReadAsync(
-            Main main,
+            IGambleHost main,
             InputSimulatorHost inputHost,
             TimeSpan delay,
             CancellationToken cancellationToken,
@@ -75,7 +75,7 @@ namespace PoE.dlls.Gamble
         }
 
         public static async Task<string?> ConfirmMatchAsync(
-            Main main,
+            IGambleHost main,
             InputSimulatorHost inputHost,
             TimeSpan delay,
             CancellationToken cancellationToken)
@@ -110,13 +110,13 @@ namespace PoE.dlls.Gamble
             await Task.Delay(delay, cancellationToken);
         }
 
-        private static string? ReadClipboardText(Main main)
+        private static string? ReadClipboardText(IGambleHost main)
         {
-            string itemContent = main.Invoke(() => Clipboard.GetText(TextDataFormat.Text));
+            string itemContent = main.ReadClipboard() ?? "";
             if (string.IsNullOrWhiteSpace(itemContent))
                 return null;
 
-            main.Invoke(Clipboard.Clear);
+            main.ClearClipboard();
             return itemContent;
         }
     }

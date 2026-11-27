@@ -7,7 +7,7 @@ namespace PoE.dlls.Gamble.Modes
 {
     public class Alt_Aug : IGamba
     {
-        private readonly Main _main;
+        private readonly IGambleHost _main;
         private readonly InputSimulatorHost _inputHost;
         private readonly double speed;
         private readonly TimeSpan delay;
@@ -20,7 +20,7 @@ namespace PoE.dlls.Gamble.Modes
         private readonly GambleItemClipboardHelper.HashState _hashState = new();
         private bool _isShiftHeld;
 
-        public Alt_Aug(Main main, InputSimulatorHost inputHost, CancellationTokenSource cts, TimeSpan delay, double speed, Coordinates item, Coordinates alt, Coordinates aug, List<Rule> rules)
+        public Alt_Aug(IGambleHost main, InputSimulatorHost inputHost, CancellationTokenSource cts, TimeSpan delay, double speed, Coordinates item, Coordinates alt, Coordinates aug, List<Rule> rules)
         {
             _main = main;
             _inputHost = inputHost;

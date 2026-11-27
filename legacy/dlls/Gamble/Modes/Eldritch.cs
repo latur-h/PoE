@@ -9,7 +9,7 @@ namespace PoE.dlls.Gamble.Modes
 {
     public class Eldritch : IGamba
     {
-        private readonly Main _main;
+        private readonly IGambleHost _main;
         private readonly InputSimulatorHost inputHost;
 
         private double speed = 10.0;
@@ -31,7 +31,7 @@ namespace PoE.dlls.Gamble.Modes
         private const int MaxUnchangedReads = 3;
 
         public Eldritch(
-            Main main,
+            IGambleHost main,
             InputSimulatorHost inputHost,
             CancellationTokenSource cts,
             TimeSpan delay,

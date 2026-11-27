@@ -8,7 +8,7 @@ namespace PoE.dlls.Gamble.Bulk
         private static readonly TimeSpan RetryCooldown = TimeSpan.FromMilliseconds(50);
 
         public static async Task<string?> CopyMapAsync(
-            Main main,
+            IGambleHost main,
             InputSimulatorHost inputHost,
             TimeSpan delay,
             CancellationToken cancellationToken)
@@ -23,7 +23,7 @@ namespace PoE.dlls.Gamble.Bulk
         }
 
         private static async Task<string?> SendCopyAsync(
-            Main main,
+            IGambleHost main,
             InputSimulatorHost inputHost,
             TimeSpan delay,
             CancellationToken cancellationToken)
@@ -43,11 +43,11 @@ namespace PoE.dlls.Gamble.Bulk
             inputHost.Simulator.Send("Ctrl Up");
             await Task.Delay(delay, cancellationToken);
 
-            string itemContent = main.Invoke(() => Clipboard.GetText(TextDataFormat.Text));
+            string itemContent = main.ReadClipboard() ?? "";
             if (string.IsNullOrWhiteSpace(itemContent))
                 return null;
 
-            main.Invoke(Clipboard.Clear);
+            main.ClearClipboard();
             return itemContent;
         }
     }

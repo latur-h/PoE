@@ -3,7 +3,7 @@ using PoE.dlls.InteropServices;
 
 namespace PoE.dlls.Gamble.Bulk
 {
-    internal enum BulkMapAction
+    public enum BulkMapAction
     {
         None,
         /// <summary>Rare maps: Alt+LMB scour then LMB alchemy.</summary>
@@ -17,7 +17,7 @@ namespace PoE.dlls.Gamble.Bulk
         Done,
     }
 
-    internal sealed class BulkMapSlot
+    public sealed class BulkMapSlot
     {
         public required Coordinates Position { get; init; }
 

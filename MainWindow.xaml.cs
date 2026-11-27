@@ -2,7 +2,7 @@
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
-using PoE.Automation;
+using System.Windows.Threading;
 using PoE.Config;
 using PoE.Pages;
 
@@ -23,8 +23,43 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (_config.WindowHeight >= 480)
             Height = _config.WindowHeight;
         App.Automation.Start(_config.InputProcessName, _config.Modifiers?.GetCoorinatesKey);
-        Closed += (_, _) => App.Automation.Dispose();
+        App.Macros.Start(_config);
+        App.Flasks.Start(_config);
+        App.Gamble.Start(_config);
+        Closing += OnClosing;
         ShowPage("Flasks");
+    }
+
+    private bool _closing;
+
+    private void OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (_closing)
+            return;
+
+        // The caption click is still inside the low-level mouse hook. Unhooking
+        // from here waits for that hook to return, so shutdown never finishes.
+        e.Cancel = true;
+        _closing = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, FinishClose);
+    }
+
+    private void FinishClose()
+    {
+        try
+        {
+            foreach (var page in _pages.Values)
+            {
+                if (page is NotesPage notes)
+                    notes.Release();
+            }
+
+            App.Release();
+        }
+        finally
+        {
+            Close();
+        }
     }
 
     public string CurrentPage

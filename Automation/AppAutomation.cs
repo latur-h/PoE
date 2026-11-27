@@ -10,6 +10,7 @@ public sealed class AppAutomation : IDisposable
     public const string CoordinateHotkeyId = "Gambler get coordinates";
 
     private readonly GlobalHotKeyManager _hotkeys = new();
+    private readonly HashSet<string> _boundHotkeys = new(StringComparer.Ordinal);
     private bool _hotkeysStarted;
     private bool _coordinateRegistered;
     private bool _disposed;
@@ -49,6 +50,26 @@ public sealed class AppAutomation : IDisposable
 
         _hotkeys.Register(CoordinateHotkeyId, OnCoordinate, sendKey);
         _coordinateRegistered = true;
+        _boundHotkeys.Add(CoordinateHotkeyId);
+    }
+
+    public void BindHotkey(string id, Func<Task> action, string keys)
+    {
+        if (_boundHotkeys.Contains(id))
+        {
+            _hotkeys.Change(id, keys);
+            return;
+        }
+
+        _hotkeys.Register(id, action, keys);
+        _boundHotkeys.Add(id);
+    }
+
+    public void UnbindHotkey(string id)
+    {
+        if (!_boundHotkeys.Remove(id))
+            return;
+        _hotkeys.Unregister(id);
     }
 
     public bool IsArmed(object token) => ReferenceEquals(_armed, token);

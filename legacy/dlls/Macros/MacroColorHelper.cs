@@ -1,3 +1,4 @@
+using System.Drawing;
 using PoE.dlls.Settings.Macros;
 
 namespace PoE.dlls.Macros

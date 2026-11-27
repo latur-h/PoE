@@ -15,7 +15,7 @@ namespace PoE.dlls.Gamble.Modes
         /// Returns true when the map is kept, false when broken after Vaal, null when cancelled.
         /// </summary>
         public static async Task<bool?> TryFinishWithOptionalCorruptAsync(
-            Main main,
+            IGambleHost main,
             InputSimulatorHost inputHost,
             CancellationToken cancellationToken,
             TimeSpan delay,

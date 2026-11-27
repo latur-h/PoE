@@ -9,10 +9,10 @@
                 <TextBlock Text="Feature hotkey" Style="{StaticResource SectionTitle}"/>
                 <StackPanel Orientation="Horizontal">
                     <TextBox x:Name="EnableKey" Width="80" auto:KeyBox.IsCapture="True" auto:KeyBox.KeyCaptured="EnableKey_Captured"/>
-                    <CheckBox x:Name="FeatureEnabled" Content="Enabled" Margin="16,0,0,0"/>
-                    <CheckBox x:Name="OverlayEnabled" Content="Status overlay" Margin="16,0,0,0"/>
+                    <CheckBox x:Name="FeatureEnabled" Content="Enabled" Margin="16,0,0,0" Checked="FeatureEnabled_Changed" Unchecked="FeatureEnabled_Changed"/>
+                    <CheckBox x:Name="OverlayEnabled" Content="Status overlay" Margin="16,0,0,0" Checked="OverlayEnabled_Changed" Unchecked="OverlayEnabled_Changed"/>
                     <TextBlock Text="Corner" Style="{StaticResource FieldLabel}" Margin="16,0,8,0"/>
-                    <ComboBox x:Name="CornerBox" Width="140">
+                    <ComboBox x:Name="CornerBox" Width="140" SelectionChanged="CornerBox_SelectionChanged">
                         <ComboBoxItem Content="Top left"/>
                         <ComboBoxItem Content="Top right"/>
                         <ComboBoxItem Content="Bottom left"/>
@@ -61,7 +61,7 @@
                                     <ColumnDefinition Width="130"/>
                                     <ColumnDefinition Width="90"/>
                                 </Grid.ColumnDefinitions>
-                                <CheckBox IsChecked="{Binding Active, Mode=OneWay}" VerticalAlignment="Center"/>
+                                <CheckBox IsChecked="{Binding Active, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"/>
                                 <TextBox Grid.Column="1" Margin="0,0,8,0" Text="{Binding TriggerKey, Mode=OneWay}"/>
                                 <TextBox Grid.Column="2" Margin="0,0,8,0" MinHeight="56" AcceptsReturn="True" TextWrapping="Wrap" Text="{Binding FireSequence, Mode=OneWay}"/>
                                 <TextBox Grid.Column="3" Margin="0,0,8,0" VerticalAlignment="Top" Text="{Binding Behavior, Mode=OneWay}"/>

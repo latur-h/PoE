@@ -13,7 +13,7 @@ namespace PoE.dlls.Gamble.Modes
         private const int TargetAffixCount = 6;
         private const int MaxConsecutiveExaltNoModSlams = 3;
 
-        private readonly Main _main;
+        private readonly IGambleHost _main;
         private readonly InputSimulatorHost _inputHost;
         private readonly double _speed;
         private readonly TimeSpan _delay;
@@ -35,7 +35,7 @@ namespace PoE.dlls.Gamble.Modes
         private bool _cursorOnItem;
 
         public MapExalt(
-            Main main,
+            IGambleHost main,
             InputSimulatorHost inputHost,
             CancellationTokenSource cts,
             TimeSpan delay,
@@ -274,7 +274,7 @@ namespace PoE.dlls.Gamble.Modes
             _inputHost.Simulator.Send("Ctrl Up");
             await Task.Delay(_delay, _token);
 
-            string itemContent = _main.Invoke(() => Clipboard.GetText(TextDataFormat.Text));
+            string itemContent = _main.ReadClipboard() ?? "";
             if (string.IsNullOrEmpty(itemContent))
             {
                 GamblerLog.ClipboardEmptyWarning();
@@ -282,7 +282,7 @@ namespace PoE.dlls.Gamble.Modes
                 return null;
             }
 
-            _main.Invoke(Clipboard.Clear);
+            _main.ClearClipboard();
             return itemContent;
         }
 

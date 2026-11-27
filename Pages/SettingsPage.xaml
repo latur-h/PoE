@@ -22,11 +22,11 @@
                     </StackPanel>
                     <StackPanel Margin="0,0,0,8">
                         <TextBlock Text="Delay" Style="{StaticResource FieldLabel}"/>
-                        <TextBox x:Name="GambleDelay" Margin="0,4,0,0"/>
+                        <TextBox x:Name="GambleDelay" Margin="0,4,0,0" LostFocus="GambleNumber_LostFocus"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,12,0">
                         <TextBlock Text="Speed" Style="{StaticResource FieldLabel}"/>
-                        <TextBox x:Name="GambleSpeed" Margin="0,4,0,0"/>
+                        <TextBox x:Name="GambleSpeed" Margin="0,4,0,0" LostFocus="GambleNumber_LostFocus"/>
                     </StackPanel>
                 </UniformGrid>
             </StackPanel>
@@ -49,23 +49,23 @@
                     </StackPanel>
                     <StackPanel Margin="0,0,0,8">
                         <TextBlock Text="Poll" Style="{StaticResource FieldLabel}"/>
-                        <TextBox x:Name="FlaskPoll" Margin="0,4,0,0"/>
+                        <TextBox x:Name="FlaskPoll" Margin="0,4,0,0" LostFocus="FlaskNumber_LostFocus"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,12,8">
                         <TextBlock Text="Key" Style="{StaticResource FieldLabel}"/>
-                        <TextBox x:Name="FlaskKey" Margin="0,4,0,0"/>
+                        <TextBox x:Name="FlaskKey" Margin="0,4,0,0" LostFocus="FlaskNumber_LostFocus"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,0,8">
                         <TextBlock Text="HP/MP" Style="{StaticResource FieldLabel}"/>
-                        <TextBox x:Name="FlaskHpMp" Margin="0,4,0,0"/>
+                        <TextBox x:Name="FlaskHpMp" Margin="0,4,0,0" LostFocus="FlaskNumber_LostFocus"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,12,0">
                         <TextBlock Text="Utility" Style="{StaticResource FieldLabel}"/>
-                        <TextBox x:Name="FlaskUtility" Margin="0,4,0,0"/>
+                        <TextBox x:Name="FlaskUtility" Margin="0,4,0,0" LostFocus="FlaskNumber_LostFocus"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,0,0">
                         <TextBlock Text="Tincture" Style="{StaticResource FieldLabel}"/>
-                        <TextBox x:Name="FlaskTincture" Margin="0,4,0,0"/>
+                        <TextBox x:Name="FlaskTincture" Margin="0,4,0,0" LostFocus="FlaskNumber_LostFocus"/>
                     </StackPanel>
                 </UniformGrid>
             </StackPanel>
@@ -91,7 +91,7 @@
             <StackPanel>
                 <TextBlock Text="Input" Style="{StaticResource SectionTitle}"/>
                 <TextBlock Text="Process name" Style="{StaticResource FieldLabel}"/>
-                <TextBox x:Name="ProcessName" Width="280" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+                <TextBox x:Name="ProcessName" Width="280" HorizontalAlignment="Left" Margin="0,4,0,0" LostFocus="ProcessName_LostFocus"/>
             </StackPanel>
         </Border>
     </StackPanel>

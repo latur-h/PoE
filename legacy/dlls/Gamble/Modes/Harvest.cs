@@ -9,7 +9,7 @@ namespace PoE.dlls.Gamble.Modes
 {
     public class Harvest : IGamba
     {
-        private readonly Main _main;
+        private readonly IGambleHost _main;
         private readonly InputSimulatorHost inputHost;
         private readonly double speed;
         private readonly TimeSpan delay;
@@ -20,7 +20,7 @@ namespace PoE.dlls.Gamble.Modes
         private readonly CancellationToken _token;
         private readonly GambleItemClipboardHelper.HashState _hashState = new();
 
-        public Harvest(Main main, InputSimulatorHost inputHost, CancellationTokenSource cts, TimeSpan delay, double speed, Coordinates item, Coordinates button, List<Rule> rules)
+        public Harvest(IGambleHost main, InputSimulatorHost inputHost, CancellationTokenSource cts, TimeSpan delay, double speed, Coordinates item, Coordinates button, List<Rule> rules)
         {
             _main = main;
             this.inputHost = inputHost;

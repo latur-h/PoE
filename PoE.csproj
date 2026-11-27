@@ -17,8 +17,39 @@
     <Compile Include="legacy\dlls\Logger\LogEntry.cs" />
     <Compile Include="legacy\dlls\Logger\LogCategory.cs" />
     <Compile Include="legacy\dlls\Logger\LogSeverity.cs" />
-    <Compile Include="legacy\dlls\Gamble\GambleType.cs" />
-    <Compile Include="legacy\dlls\Settings\Mods\EldritchInfluence.cs" />
+    <Compile Include="legacy\dlls\Gamble\**\*.cs" Exclude="legacy\dlls\Gamble\UI\**\*.cs" />
+    <Compile Include="legacy\dlls\Gamble\UI\GambleBulkHelp.cs" />
+    <Compile Include="legacy\dlls\Gamble\UI\GambleModeHelp.cs" />
+    <Compile Include="legacy\dlls\Logger\GamblerLog.cs" />
+    <Compile Include="legacy\dlls\Settings\Mods\**\*.cs" Exclude="legacy\dlls\Settings\Mods\UIModifiers.cs;legacy\dlls\Settings\Mods\GambleSettingsMigration.cs;legacy\dlls\Settings\Mods\GambleEditAdapter.cs" />
+    <Compile Include="legacy\dlls\Macros\MacroEngine.cs" />
+    <Compile Include="legacy\dlls\Macros\MacroFireSequence.cs" />
+    <Compile Include="legacy\dlls\Macros\MacroColorHelper.cs" />
+    <Compile Include="legacy\dlls\Macros\MacroRuntimeSettingsBuilder.cs" />
+    <Compile Include="legacy\dlls\Macros\MacroTriggerRuntimeHelper.cs" />
+    <Compile Include="legacy\dlls\Settings\Macros\MacroSettings.cs" />
+    <Compile Include="legacy\dlls\Settings\Macros\MacroSettingsHelper.cs" />
+    <Compile Include="legacy\dlls\Settings\Macros\MacroTrigger.cs" />
+    <Compile Include="legacy\dlls\Settings\Macros\MacroBehavior.cs" />
+    <Compile Include="legacy\dlls\Settings\Macros\MacroProfile.cs" />
+    <Compile Include="legacy\dlls\Settings\Macros\MacroOverlayCorner.cs" />
+    <Compile Include="legacy\dlls\Settings\Macros\MacroProfileContentHelper.cs" />
+    <Compile Include="legacy\dlls\Keys\KeyBindingHelper.cs" />
+    <Compile Include="legacy\dlls\Automation\InputSimulatorHost.cs" />
+    <Compile Include="legacy\dlls\Automation\ForegroundWindowMonitor.cs" />
+    <Compile Include="legacy\dlls\InteropServices\Interop.cs" />
+    <Compile Include="legacy\dlls\InteropServices\InteropHelper.cs" />
+    <Compile Include="legacy\dlls\InteropServices\ScreenPixelCapture.cs" />
+    <Compile Include="legacy\dlls\InteropServices\Coordinates.cs" />
+    <Compile Include="legacy\dlls\InteropServices\ResolutionType.cs" />
+    <Compile Include="legacy\dlls\Flasks\**\*.cs" />
+    <Compile Include="legacy\dlls\Logger\FlaskLog.cs" />
+    <Compile Include="legacy\dlls\Settings\UIFlask.cs" />
+    <Compile Include="legacy\dlls\Settings\UIFlaskControls.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
   </ItemGroup>
 
   <ItemGroup>

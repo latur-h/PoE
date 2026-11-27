@@ -143,6 +143,14 @@ public partial class NotesPage : UserControl
         UserConfigFile.UpdateNotesMarkdown(_profiles[_shown].Name, Editor.Text);
     }
 
+    public void Release()
+    {
+        if (!_webReady)
+            return;
+        _webReady = false;
+        Preview.Dispose();
+    }
+
     private void ShowDocument()
     {
         if (!_webReady || Preview.CoreWebView2 == null || _editing)

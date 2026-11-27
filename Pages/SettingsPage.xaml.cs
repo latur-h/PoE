@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Microsoft.Win32;
 using PoE.Automation;
 using PoE.Config;
@@ -56,6 +57,7 @@ public partial class SettingsPage : UserControl
         GameFolder.Text = dialog.FolderName;
         _config.GameData ??= new GameDataConfig();
         _config.GameData.GameFolderPath = dialog.FolderName;
+        UserConfigFile.UpdateGameFolder(dialog.FolderName);
     }
 
     private async void RefreshMods_Click(object sender, RoutedEventArgs e)
@@ -105,19 +107,123 @@ public partial class SettingsPage : UserControl
         var mods = _config.Modifiers ??= new ModifiersConfig();
         var flasks = _config.FlaskControls ??= new FlaskControlsConfig();
         if (box == GambleStart)
+        {
             mods.GamblerStart = send;
+            App.Gamble.SetStartKey(send);
+        }
         else if (box == GambleStop)
+        {
             mods.GamblerStop = send;
+            App.Gamble.SetStopKey(send);
+        }
         else if (box == GamblePosition)
         {
             mods.GetCoorinatesKey = send;
             App.Automation.SetCoordinateKey(send);
         }
         else if (box == FlaskRegister)
+        {
             flasks.RegisterKey = send;
+            App.Flasks.SetRegisterKey(send);
+        }
         else if (box == FlaskDrink)
+        {
             flasks.DrinkKey = send;
+            App.Flasks.SetDrinkKey(send);
+        }
         else if (box == FlaskStop)
+        {
             flasks.StopKey = send;
+            App.Flasks.SetStopKey(send);
+        }
+
+        if (box == FlaskRegister || box == FlaskDrink || box == FlaskStop)
+            UserConfigFile.UpdateFlaskControls(flasks);
+        else
+            UserConfigFile.UpdateGambleSettings(mods);
+    }
+
+    private void GambleNumber_LostFocus(object sender, RoutedEventArgs e)
+    {
+        var mods = _config.Modifiers ??= new ModifiersConfig();
+        var delayOk = TryInt(GambleDelay, out var delay);
+        var speedOk = TryDouble(GambleSpeed, out var speed);
+        if (delayOk)
+            mods.Delay = delay;
+        if (speedOk)
+            mods.Speed = speed;
+        if (delayOk || speedOk)
+            UserConfigFile.UpdateGambleSettings(mods);
+    }
+
+    private void FlaskNumber_LostFocus(object sender, RoutedEventArgs e)
+    {
+        var flasks = _config.FlaskControls ??= new FlaskControlsConfig();
+        var changed = false;
+        if (TryInt(FlaskPoll, out var poll))
+        {
+            flasks.Delay = poll;
+            changed = true;
+        }
+        if (TryInt(FlaskKey, out var key))
+        {
+            flasks.KeyPressDelay = key;
+            changed = true;
+        }
+        if (TryInt(FlaskHpMp, out var hp))
+        {
+            flasks.HpMpCooldown = hp;
+            changed = true;
+        }
+        if (TryInt(FlaskUtility, out var utility))
+        {
+            flasks.UtilityCooldown = utility;
+            changed = true;
+        }
+        if (TryInt(FlaskTincture, out var tincture))
+        {
+            flasks.TinctureCooldown = tincture;
+            changed = true;
+        }
+        if (!changed)
+            return;
+        App.Flasks.ApplyTiming();
+        UserConfigFile.UpdateFlaskControls(flasks);
+    }
+
+    private void ProcessName_LostFocus(object sender, RoutedEventArgs e)
+    {
+        var entered = ProcessName.Text.Trim();
+        var stored = string.IsNullOrEmpty(entered)
+            ? ""
+            : PoE.dlls.Automation.InputSimulatorHost.NormalizeForStorage(entered);
+        _config.InputProcessName = stored;
+        ProcessName.Text = PoE.dlls.Automation.InputSimulatorHost.ResolveProcessName(stored);
+        App.Automation.Input.Configure(stored);
+        App.Macros.ConfigureProcess(stored);
+        App.Flasks.ConfigureProcess(stored);
+        App.Gamble.ConfigureProcess(stored);
+        UserConfigFile.UpdateInputProcessName(stored);
+        App.Macros.RefreshStatus();
+    }
+
+    private static bool TryInt(TextBox box, out int value)
+    {
+        var ok = int.TryParse(box.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value)
+            || int.TryParse(box.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out value);
+        box.Foreground = ok
+            ? (Brush)box.FindResource("TextBrush")
+            : (Brush)box.FindResource("OffBrush");
+        return ok;
+    }
+
+    private static bool TryDouble(TextBox box, out double value)
+    {
+        var ok = double.TryParse(box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+            || double.TryParse(box.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out value);
+        box.Foreground = ok
+            ? (Brush)box.FindResource("TextBrush")
+            : (Brush)box.FindResource("OffBrush");
+        return ok;
     }
 }

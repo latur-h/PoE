@@ -1,4 +1,5 @@
-﻿using PoE.dlls.Automation;
+﻿using System.Drawing;
+using PoE.dlls.Automation;
 using PoE.dlls.Flasks;
 using PoE.dlls.InteropServices;
 using Poss.Win.Automation.Input;

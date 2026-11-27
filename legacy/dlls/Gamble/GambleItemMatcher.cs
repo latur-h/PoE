@@ -8,7 +8,7 @@ namespace PoE.dlls.Gamble
         private const int MaxUnchangedReads = 3;
 
         public static async Task<bool> TryMatchRulesAfterCopyAsync(
-            Main main,
+            IGambleHost main,
             InputSimulatorHost inputHost,
             TimeSpan delay,
             CancellationToken cancellationToken,
@@ -54,7 +54,7 @@ namespace PoE.dlls.Gamble
         }
 
         public static async Task<AltAugResponse> ReadAltAugAfterCopyAsync(
-            Main main,
+            IGambleHost main,
             InputSimulatorHost inputHost,
             TimeSpan delay,
             CancellationToken cancellationToken,

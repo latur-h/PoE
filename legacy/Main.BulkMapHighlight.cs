@@ -12,14 +12,22 @@ namespace PoE
         private IReadOnlyList<BulkMapHighlightEntry>? _bulkMapHighlightEntries;
         private System.Windows.Forms.Timer? _bulkMapHighlightRefreshTimer;
 
-        internal void ClearBulkMapHighlight()
+        public string? ReadClipboard()
+        {
+            var text = Invoke(() => Clipboard.GetText(TextDataFormat.Text));
+            return string.IsNullOrWhiteSpace(text) ? null : text;
+        }
+
+        public void ClearClipboard() => Invoke(Clipboard.Clear);
+
+        public void ClearBulkMapHighlight()
         {
             _bulkMapHighlightEntries = null;
             CancelBulkMapHighlightRefresh();
             HideBulkMapHighlightOverlay();
         }
 
-        internal void ApplyBulkMapHighlight(IReadOnlyList<BulkMapSlot> slots, GambleMapBulkSettings? grid)
+        public void ApplyBulkMapHighlight(IReadOnlyList<BulkMapSlot> slots, GambleMapBulkSettings? grid)
         {
             if (grid is null || grid.BrokenMapDisposition != BulkMapBrokenDisposition.Highlight)
             {

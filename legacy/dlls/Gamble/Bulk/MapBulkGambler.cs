@@ -1,10 +1,10 @@
 using PoE.dlls.Automation;
 using PoE.dlls.Gamble;
 using PoE.dlls.Gamble.Modes;
+using PoE.dlls.Gamble.UI;
 using PoE.dlls.InteropServices;
 using PoE.dlls.Logger;
 using PoE.dlls.Gamble.Modifiers;
-using PoE.dlls.Gamble.UI;
 using PoE.dlls.Settings.Mods;
 
 namespace PoE.dlls.Gamble.Bulk
@@ -14,7 +14,7 @@ namespace PoE.dlls.Gamble.Bulk
         private const int TargetAffixCount = 6;
         private const int MaxConsecutiveExaltNoModSlams = 3;
 
-        private readonly Main _main;
+        private readonly IGambleHost _main;
         private readonly InputSimulatorHost _inputHost;
         private readonly CancellationTokenSource _cts;
         private readonly CancellationToken _token;
@@ -40,7 +40,7 @@ namespace PoE.dlls.Gamble.Bulk
         private int _consecutiveExaltNoModSlams;
 
         public MapBulkGambler(
-            Main main,
+            IGambleHost main,
             InputSimulatorHost inputHost,
             CancellationTokenSource cts,
             TimeSpan delay,

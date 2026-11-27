@@ -8,7 +8,7 @@ namespace PoE.dlls.Gamble.Modes
 {
     public class Chromatic : IGamba
     {
-        private readonly Main _main;
+        private readonly IGambleHost _main;
         private readonly InputSimulatorHost inputHost;
 
         private double speed = 10.0;
@@ -26,7 +26,7 @@ namespace PoE.dlls.Gamble.Modes
         private int count = 0;
         private int maxAttempts = 3;
 
-        public Chromatic(Main main, InputSimulatorHost inputHost, CancellationTokenSource cts, TimeSpan delay, double speed, Coordinates item, Coordinates orb, List<Rule> rules)
+        public Chromatic(IGambleHost main, InputSimulatorHost inputHost, CancellationTokenSource cts, TimeSpan delay, double speed, Coordinates item, Coordinates orb, List<Rule> rules)
         {
             _main = main;
             this.inputHost = inputHost;
@@ -107,14 +107,14 @@ namespace PoE.dlls.Gamble.Modes
         }
         private bool CheckItem()
         {
-            string itemContent = _main.Invoke(() => Clipboard.GetText(TextDataFormat.Text));
+            string itemContent = _main.ReadClipboard() ?? "";
             if (string.IsNullOrEmpty(itemContent))
             {
                 GamblerLog.ClipboardEmptyWarning();
                 _cts.Cancel();
                 return false;
             }
-            _main.Invoke(Clipboard.Clear);
+            _main.ClearClipboard();
 
             int hash = itemContent.GetHashCode();
 

@@ -1,4 +1,4 @@
-﻿using PoE.dlls.Automation;
+using PoE.dlls.Automation;
 using PoE.dlls.GameData;
 using PoE.dlls.Gamble;
 using PoE.dlls.Gamble.Bulk;
@@ -20,7 +20,7 @@ namespace PoE.dlls.Gamba
         private readonly ModCacheDatabase? _modCacheDatabase;
 
         public Gambler(
-            Main _main,
+            IGambleHost _main,
             InputSimulatorHost inputHost,
             TimeSpan delay,
             double speed,

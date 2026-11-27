@@ -7,7 +7,7 @@ namespace PoE.dlls.Gamble.Modes
     internal static class MapCheckHelper
     {
         public static bool TryEvaluateClipboard(
-            Main main,
+            IGambleHost main,
             CancellationTokenSource cts,
             string itemContent,
             IReadOnlyList<Rule> rules,
@@ -25,7 +25,7 @@ namespace PoE.dlls.Gamble.Modes
                 return false;
             }
 
-            main.Invoke(Clipboard.Clear);
+            main.ClearClipboard();
 
             int nextHash = itemContent.GetHashCode();
             if (hash != nextHash)

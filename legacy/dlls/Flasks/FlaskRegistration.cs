@@ -1,3 +1,5 @@
+using System.Drawing;
+
 namespace PoE.dlls.Flasks
 {
     public sealed class FlaskRegistration

@@ -9,7 +9,7 @@ namespace PoE.dlls.Gamble.Modes
 {
     public class Map : IGamba
     {
-        private readonly Main _main;
+        private readonly IGambleHost _main;
         private readonly InputSimulatorHost inputHost;
 
         private double speed = 10.0;
@@ -32,7 +32,7 @@ namespace PoE.dlls.Gamble.Modes
 
         private bool _isShiftHeld = false;
 
-        public Map(Main main, InputSimulatorHost inputHost, CancellationTokenSource cts, TimeSpan delay, double speed, Coordinates item, Coordinates alchimka, Coordinates scouring, List<Rule> rules, MapGambleSession session)
+        public Map(IGambleHost main, InputSimulatorHost inputHost, CancellationTokenSource cts, TimeSpan delay, double speed, Coordinates item, Coordinates alchimka, Coordinates scouring, List<Rule> rules, MapGambleSession session)
         {
             _main = main;
             this.inputHost = inputHost;
@@ -150,7 +150,7 @@ namespace PoE.dlls.Gamble.Modes
         }
         private bool CheckItem()
         {
-            string itemContent = _main.Invoke(() => Clipboard.GetText(TextDataFormat.Text));
+            string itemContent = _main.ReadClipboard() ?? "";
             if (!MapCheckHelper.TryEvaluateClipboard(_main, _cts, itemContent, rules, ref _hash, ref count, maxAttempts, out var result))
                 return false;
 

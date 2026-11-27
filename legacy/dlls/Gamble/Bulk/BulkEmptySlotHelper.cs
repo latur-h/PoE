@@ -1,3 +1,4 @@
+using System.Drawing;
 using PoE.dlls.InteropServices;
 using PoE.dlls.Macros;
 using PoE.dlls.Settings.Mods;
