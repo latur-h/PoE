@@ -47,7 +47,8 @@
                                               ItemsSource="{Binding RoleOptions}"
                                               SelectedItem="{Binding Role, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                                     <TextBox Grid.Column="1" Margin="0,0,8,0"
-                                             Text="{Binding ItemType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                             Text="{Binding ItemType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             Loaded="ItemTypeBox_Loaded"/>
                                     <TextBox Grid.Column="2" Margin="0,0,8,0"
                                              Visibility="{Binding ShowTier, Converter={StaticResource BoolToVis}}"
                                              Text="{Binding Tier, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>

@@ -45,6 +45,17 @@ public sealed class FlaskRuntime : IDisposable
         _manager.ApplySettings(ToControls(_config.FlaskControls));
     }
 
+    public void Reload()
+    {
+        if (_config == null)
+            return;
+        _manager.Flush();
+        if (_config.Flasks.Values.Any(flask => flask.IsRegistered))
+            RegisterAll(captureColors: false);
+        else
+            App.Macros.RefreshStatus();
+    }
+
     public void SetRegisterKey(string sendKey) => Bind(RegisterHotkeyId, sendKey, OnRegister);
 
     public void SetDrinkKey(string sendKey) => Bind(DrinkHotkeyId, sendKey, OnDrink);

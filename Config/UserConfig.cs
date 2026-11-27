@@ -183,6 +183,24 @@ public static class UserConfigFile
         });
     }
 
+    public static void UpdateFlaskSlot(string slot, FlaskConfig flask)
+    {
+        Update(root =>
+        {
+            var flasks = ObjectOf(root, "Flasks");
+            var item = flasks[slot] as JsonObject ?? new JsonObject();
+            flasks[slot] = item;
+            item["Active"] = flask.Active;
+            item["Key"] = flask.Key ?? "";
+            item["FlaskType"] = flask.FlaskType ?? "HP";
+            item["Percent"] = flask.Percent;
+            item["IsRegistered"] = flask.IsRegistered;
+            item["RegisteredTopArgb"] = flask.RegisteredTopArgb;
+            item["RegisteredBottomArgb"] = flask.RegisteredBottomArgb;
+            item["RegisteredSampleArgb"] = new JsonArray((flask.RegisteredSampleArgb ?? []).Select(value => JsonValue.Create(value)).ToArray());
+        });
+    }
+
     public static void UpdateGameData(string folder, int entryCount, DateTime refreshedUtc)
     {
         Update(root =>

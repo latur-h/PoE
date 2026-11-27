@@ -32,6 +32,7 @@ public partial class GamblePage : UserControl
     ];
 
     private static readonly string[] CraftRoles = ["None", "Required", "Optional", "Exclude"];
+    private static readonly string[] EldritchRoles = ["Required", "Optional", "Exclude"];
     private static readonly string[] MapRoles = ["None", "Stat", "Include", "Exclude"];
     private readonly ModifiersConfig _modifiers;
     private bool _filling;
@@ -143,7 +144,7 @@ public partial class GamblePage : UserControl
         var map = modeKey is "Map" or "MapT17" or "MapExalt";
         var chromatic = modeKey == "Chromatic";
         var eldritch = modeKey == "Eldritch";
-        var roles = map ? MapRoles : CraftRoles;
+        var roles = eldritch ? EldritchRoles : map ? MapRoles : CraftRoles;
 
         var roleWidth = chromatic ? new GridLength(0) : new GridLength(140);
         RulesList.ItemsSource = rules.Select(rule => new RuleLine(
@@ -241,6 +242,12 @@ public partial class GamblePage : UserControl
         ModContentSuggest.Attach(content, () => SuggestionStrategy(content, itemType));
     }
 
+    private void ItemTypeBox_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox box)
+            SpawnTagSuggest.Attach(box, () => _modeKey == "Eldritch");
+    }
+
     private IModSuggestionStrategy SuggestionStrategy(TextBox content, TextBox? itemType)
     {
         var filter = itemType?.Text;
@@ -249,6 +256,9 @@ public partial class GamblePage : UserControl
             var influence = content.DataContext is RuleLine { Influence: "Eater of Worlds" }
                 ? EldritchInfluence.EaterOfWorlds
                 : EldritchInfluence.SearingExarch;
+            var normalized = ModSpawnTagFilter.Normalize(filter);
+            if (normalized is not null && !ModItemTypeTags.IsEldritchEligibleItemType(normalized))
+                filter = null;
             return EldritchModSuggestionStrategy.For(influence, filter);
         }
 
@@ -585,8 +595,8 @@ public sealed class RuleLine
         Source = source;
         _source = source;
         _changed = changed;
-        _role = RoleOf(map, source.Priority, source.Content);
-        _itemType = source.ItemTypeFilter ?? "";
+        _role = RoleOf(map, eldritch, source.Priority, source.Content);
+        _itemType = ModSpawnTagDisplay.GetDisplayName(source.ItemTypeFilter ?? "");
         _tier = source.Tier.ToString(CultureInfo.InvariantCulture);
         _influence = source.EldritchInfluence switch
         {
@@ -692,11 +702,11 @@ public sealed class RuleLine
         }
     }
 
-    private static string RoleOf(bool map, decimal priority, string? content)
+    private static string RoleOf(bool map, bool eldritch, decimal priority, string? content)
     {
         if (priority <= -1)
             return "Exclude";
-        if (priority >= 1)
+        if (priority >= 1 || (eldritch && priority == 0))
             return map ? "Include" : "Required";
         if (priority > 0)
             return map ? "None" : "Optional";

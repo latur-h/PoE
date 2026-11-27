@@ -23,7 +23,7 @@
                                        Style="{StaticResource SectionTitle}"
                                        HorizontalAlignment="Center"
                                        TextAlignment="Center"/>
-                            <CheckBox Content="Active" IsChecked="{Binding Active, Mode=OneWay}" Margin="0,0,0,8"/>
+                            <CheckBox Content="Active" IsChecked="{Binding Active, Mode=TwoWay}" Margin="0,0,0,8"/>
                             <TextBlock Text="Key" Style="{StaticResource FieldLabel}"/>
                             <TextBox Margin="0,4,0,8"
                                      TextAlignment="Center"
@@ -32,9 +32,11 @@
                             <TextBlock Text="Flask type" Style="{StaticResource FieldLabel}"/>
                             <ComboBox Margin="0,4,0,8"
                                       ItemsSource="{Binding DataContext.FlaskTypes, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                      SelectedItem="{Binding FlaskType, Mode=OneWay}"/>
-                            <TextBlock Text="Percent" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
-                            <TextBlock Text="{Binding Percent}" Margin="0,4,0,4" HorizontalAlignment="Center"/>
+                                      SelectedItem="{Binding FlaskType, Mode=TwoWay}"/>
+                            <TextBlock Text="Percent" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"
+                                       Visibility="{Binding PercentVisibility}"/>
+                            <TextBlock Text="{Binding Percent}" Margin="0,4,0,4" HorizontalAlignment="Center"
+                                       Visibility="{Binding PercentVisibility}"/>
                             <Slider Width="22"
                                     Height="160"
                                     Margin="0,4,0,0"
@@ -43,6 +45,7 @@
                                     IsDirectionReversed="True"
                                     Minimum="0"
                                     Maximum="100"
+                                    Visibility="{Binding PercentVisibility}"
                                     Value="{Binding Percent, Mode=TwoWay}"/>
                         </StackPanel>
                     </Border>

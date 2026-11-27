@@ -14,11 +14,14 @@ public partial class NotesPage : UserControl
     private int _shown = -1;
     private bool _editing;
     private bool _webReady;
+    private bool _previewPainted;
+    private bool _noteNavigationStarted;
     private string _markdown = "";
 
     public NotesPage(UserConfig config)
     {
         InitializeComponent();
+        Preview.DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x1E, 0x1F, 0x22);
         _profiles = config.Notes?.Profiles ?? [];
         foreach (var profile in _profiles)
             ProfileBox.Items.Add(string.IsNullOrWhiteSpace(profile.Name) ? "Default" : profile.Name);
@@ -46,8 +49,35 @@ public partial class NotesPage : UserControl
         }
         catch (Exception)
         {
+            HideSkeleton();
             Status.Text = "Preview unavailable — install WebView2 Runtime to render notes.";
         }
+    }
+
+    private void ArmFirstDocument()
+    {
+        if (_previewPainted || _noteNavigationStarted || Preview.CoreWebView2 == null)
+            return;
+        Preview.CoreWebView2.NavigationStarting += OnNoteNavigationStarting;
+        Preview.CoreWebView2.NavigationCompleted += OnFirstDocument;
+    }
+
+    private void OnNoteNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e) =>
+        _noteNavigationStarted = true;
+
+    private void OnFirstDocument(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+    {
+        if (!_noteNavigationStarted || Preview.CoreWebView2 == null)
+            return;
+        Preview.CoreWebView2.NavigationStarting -= OnNoteNavigationStarting;
+        Preview.CoreWebView2.NavigationCompleted -= OnFirstDocument;
+        HideSkeleton();
+    }
+
+    private void HideSkeleton()
+    {
+        _previewPainted = true;
+        PreviewSkeleton.Visibility = Visibility.Collapsed;
     }
 
     private void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
@@ -111,6 +141,7 @@ public partial class NotesPage : UserControl
         Editor.Text = _markdown;
         Editor.Visibility = Visibility.Visible;
         Preview.Visibility = Visibility.Collapsed;
+        PreviewSkeleton.Visibility = Visibility.Collapsed;
         Status.Text = "Edit — Esc or Preview to save.";
         Editor.Focus();
         Editor.CaretIndex = Editor.Text.Length;
@@ -131,6 +162,8 @@ public partial class NotesPage : UserControl
         _editing = false;
         Editor.Visibility = Visibility.Collapsed;
         Preview.Visibility = Visibility.Visible;
+        if (!_previewPainted)
+            PreviewSkeleton.Visibility = Visibility.Visible;
         Status.Text = "Preview — double-click to edit. Copy uses plain text.";
         ShowDocument();
     }
@@ -147,6 +180,11 @@ public partial class NotesPage : UserControl
     {
         if (!_webReady)
             return;
+        if (Preview.CoreWebView2 != null)
+        {
+            Preview.CoreWebView2.NavigationStarting -= OnNoteNavigationStarting;
+            Preview.CoreWebView2.NavigationCompleted -= OnFirstDocument;
+        }
         _webReady = false;
         Preview.Dispose();
     }
@@ -155,6 +193,7 @@ public partial class NotesPage : UserControl
     {
         if (!_webReady || Preview.CoreWebView2 == null || _editing)
             return;
+        ArmFirstDocument();
         Preview.CoreWebView2.NavigateToString(NotesPreview.ToPreviewDocument(_markdown));
     }
 }
