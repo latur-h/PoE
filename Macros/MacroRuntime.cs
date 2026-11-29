@@ -124,6 +124,30 @@ public sealed class MacroRuntime : IDisposable
         Changed?.Invoke();
     }
 
+    public MacroTrigger AddTrigger(MacroProfile profile)
+    {
+        profile.Triggers ??= [];
+        var trigger = new MacroTrigger();
+        profile.Triggers.Add(trigger);
+        Apply();
+        UserConfigFile.UpsertMacroTrigger(profile.Name, IsGlobal(profile), trigger);
+        Changed?.Invoke();
+        return trigger;
+    }
+
+    public void CommitTriggers(IEnumerable<(MacroProfile Profile, MacroTrigger Trigger)> rows)
+    {
+        var list = rows.ToList();
+        if (list.Count == 0)
+            return;
+        Apply();
+        foreach (var (profile, trigger) in list)
+            UserConfigFile.UpsertMacroTrigger(profile.Name, IsGlobal(profile), trigger);
+    }
+
+    private static bool IsGlobal(MacroProfile profile) =>
+        string.Equals(profile.Name, MacroProfile.GlobalName, StringComparison.OrdinalIgnoreCase);
+
     public void ConfigureProcess(string? processName) => _input.Configure(processName);
 
     public void RefreshStatus() => RunOnUi(RefreshOverlay);

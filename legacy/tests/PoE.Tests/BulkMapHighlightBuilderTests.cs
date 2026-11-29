@@ -14,47 +14,55 @@ public class BulkMapHighlightBuilderTests
     {
         var eval = new MapRulesResult(true, true, false, 6, 6, MapRuleFailure.Exclude, false);
 
-        Assert.Equal(BulkMapHighlightColor.Red, BulkMapHighlightBuilder.ResolveColor(eval));
+        Assert.Equal(BulkMapHighlightColor.Broken, BulkMapHighlightBuilder.ResolveColor(eval));
     }
 
     [Fact]
-    public void ResolveColor_PassedWithEightAffixes_ReturnsOrange()
+    public void ResolveColor_PassedWithEightAffixes_ReturnsHighTier()
     {
         var eval = new MapRulesResult(true, true, false, 8, 8, MapRuleFailure.None, true);
 
-        Assert.Equal(BulkMapHighlightColor.Orange, BulkMapHighlightBuilder.ResolveColor(eval));
+        Assert.Equal(BulkMapHighlightColor.HighTier, BulkMapHighlightBuilder.ResolveColor(eval));
     }
 
     [Fact]
-    public void ResolveColor_PassedWithSixAffixes_ReturnsGreen()
+    public void ResolveColor_PassedWithSixAffixes_ReturnsSix()
     {
         var eval = new MapRulesResult(true, true, false, 6, 6, MapRuleFailure.None, true);
 
-        Assert.Equal(BulkMapHighlightColor.Green, BulkMapHighlightBuilder.ResolveColor(eval));
+        Assert.Equal(BulkMapHighlightColor.Six, BulkMapHighlightBuilder.ResolveColor(eval));
     }
 
     [Fact]
-    public void ResolveColor_PassedWithFewerThanSixAffixes_ReturnsRed()
+    public void ResolveColor_PassedWithFewerThanSixAffixes_ReturnsSafe()
     {
         var eval = new MapRulesResult(true, true, true, 4, 4, MapRuleFailure.None, true);
 
-        Assert.Equal(BulkMapHighlightColor.Red, BulkMapHighlightBuilder.ResolveColor(eval));
+        Assert.Equal(BulkMapHighlightColor.Safe, BulkMapHighlightBuilder.ResolveColor(eval));
     }
 
     [Fact]
-    public void ResolveColor_PassedWithSevenAffixes_ReturnsRed()
+    public void ResolveColor_PassedWithSevenAffixes_ReturnsHighTier()
     {
         var eval = new MapRulesResult(true, true, true, 7, 7, MapRuleFailure.None, true);
 
-        Assert.Equal(BulkMapHighlightColor.Red, BulkMapHighlightBuilder.ResolveColor(eval));
+        Assert.Equal(BulkMapHighlightColor.HighTier, BulkMapHighlightBuilder.ResolveColor(eval));
     }
 
     [Fact]
-    public void ResolveColor_FailedRulesWithEightAffixes_ReturnsRed()
+    public void ResolveColor_ExcludeWithEightAffixes_ReturnsBroken()
     {
         var eval = new MapRulesResult(true, true, true, 8, 8, MapRuleFailure.Exclude, false);
 
-        Assert.Equal(BulkMapHighlightColor.Red, BulkMapHighlightBuilder.ResolveColor(eval));
+        Assert.Equal(BulkMapHighlightColor.Broken, BulkMapHighlightBuilder.ResolveColor(eval));
+    }
+
+    [Fact]
+    public void ResolveColor_MissedIncludeWithSixAffixes_ReturnsSafe()
+    {
+        var eval = new MapRulesResult(true, true, false, 6, 6, MapRuleFailure.Include, false);
+
+        Assert.Equal(BulkMapHighlightColor.Safe, BulkMapHighlightBuilder.ResolveColor(eval));
     }
 
     [Fact]

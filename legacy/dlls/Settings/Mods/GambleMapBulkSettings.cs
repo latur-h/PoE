@@ -14,6 +14,14 @@ namespace PoE.dlls.Settings.Mods
         /// <summary>When rules fail on a corrupted/broken map: stash into inventory or highlight on screen.</summary>
         public BulkMapBrokenDisposition BrokenMapDisposition { get; set; } = BulkMapBrokenDisposition.Stash;
 
+        public string HighlightBroken { get; set; } = "Red";
+
+        public string HighlightSafe { get; set; } = "Amber";
+
+        public string HighlightSix { get; set; } = "Green";
+
+        public string HighlightHighTier { get; set; } = "Cyan";
+
         /// <summary>Screen center of the top-left inventory cell.</summary>
         public Coordinates CellAnchor { get; set; } = new(0, 0);
 

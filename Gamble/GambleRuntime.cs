@@ -23,6 +23,7 @@ public sealed class GambleRuntime : IDisposable
     private UserConfig? _config;
     private readonly List<Rule> _liveRules = [];
     private Gambler? _gambler;
+    private GambleMapBulkSettings? _liveBulk;
     private GambleType? _liveType;
     private string? _livePreset;
     private bool _starting;
@@ -38,6 +39,7 @@ public sealed class GambleRuntime : IDisposable
     {
         _config = config;
         _input.Configure(config.InputProcessName);
+        _host.WatchForeground();
         Bind(StartHotkeyId, config.Modifiers?.GamblerStart, OnStart);
         Bind(StopHotkeyId, config.Modifiers?.GamblerStop, OnStop);
     }
@@ -49,6 +51,19 @@ public sealed class GambleRuntime : IDisposable
     public void SetStopKey(string sendKey) => Bind(StopHotkeyId, sendKey, OnStop);
 
     public void ClearBulkHighlight() => _host.ClearBulkMapHighlight();
+
+    public void UseHighlightColors(MapBulkConfig bulk)
+    {
+        lock (_gate)
+        {
+            if (_liveBulk == null)
+                return;
+            _liveBulk.HighlightBroken = bulk.HighlightBroken;
+            _liveBulk.HighlightSafe = bulk.HighlightSafe;
+            _liveBulk.HighlightSix = bulk.HighlightSix;
+            _liveBulk.HighlightHighTier = bulk.HighlightHighTier;
+        }
+    }
 
     public void UseRules(string modeKey, string? presetName)
     {
@@ -116,6 +131,8 @@ public sealed class GambleRuntime : IDisposable
             if (type is GambleType.Map or GambleType.MapExalt or GambleType.MapT17)
             {
                 var bulk = ToBulk(mods.MapBulk);
+                lock (_gate)
+                    _liveBulk = bulk;
                 IReadOnlyList<Coordinates>? cells = null;
                 if (bulk.BulkInventory && bulk.IsConfigured)
                 {
@@ -186,6 +203,7 @@ public sealed class GambleRuntime : IDisposable
                 _starting = false;
                 _liveType = null;
                 _livePreset = null;
+                _liveBulk = null;
                 if (gambler != null && ReferenceEquals(_gambler, gambler))
                     _gambler = null;
             }
@@ -303,6 +321,10 @@ public sealed class GambleRuntime : IDisposable
         CellEnd = Point(bulk?.CellEnd),
         RefreshDelayMs = bulk?.RefreshDelayMs ?? 80,
         FastEmptyColorCheck = bulk?.FastEmptyColorCheck == true,
+        HighlightBroken = bulk?.HighlightBroken ?? "Red",
+        HighlightSafe = bulk?.HighlightSafe ?? "Amber",
+        HighlightSix = bulk?.HighlightSix ?? "Green",
+        HighlightHighTier = bulk?.HighlightHighTier ?? "Cyan",
         EmptySlotSignatures = bulk?.EmptySlotSignatures?.Select(slot => new BulkEmptySlotSignature
         {
             X = slot.X,

@@ -5,7 +5,7 @@ namespace PoE.dlls.Gamble.Bulk
 {
     internal static class BulkMapHighlightBuilder
     {
-        private const int PassedSixAffixCount = 6;
+        private const int SixAffixCount = 6;
 
         public static IReadOnlyList<BulkMapHighlightEntry> Build(
             IEnumerable<BulkMapSlot> slots,
@@ -35,16 +35,19 @@ namespace PoE.dlls.Gamble.Bulk
             if (!eval.IsMap)
                 return null;
 
+            if (eval.ExcludeHit)
+                return BulkMapHighlightColor.Broken;
+
             if (!eval.RulesPassed)
-                return BulkMapHighlightColor.Red;
+                return BulkMapHighlightColor.Safe;
 
-            if (eval.AffixModCount >= MapCorruptRulesHelper.PostCorruptMinimumAffixes)
-                return BulkMapHighlightColor.Orange;
+            if (eval.AffixModCount > SixAffixCount)
+                return BulkMapHighlightColor.HighTier;
 
-            if (eval.AffixModCount == PassedSixAffixCount)
-                return BulkMapHighlightColor.Green;
+            if (eval.AffixModCount == SixAffixCount)
+                return BulkMapHighlightColor.Six;
 
-            return BulkMapHighlightColor.Red;
+            return BulkMapHighlightColor.Safe;
         }
     }
 }

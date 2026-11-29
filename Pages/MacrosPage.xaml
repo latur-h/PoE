@@ -24,7 +24,7 @@
         <Border Style="{StaticResource Card}">
             <StackPanel>
                 <DockPanel Margin="0,0,0,12">
-                    <Button DockPanel.Dock="Right" Content="Add macro" Style="{StaticResource QuietButton}"/>
+                    <Button DockPanel.Dock="Right" Content="Add macro" Style="{StaticResource QuietButton}" Click="AddMacro_Click"/>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Profile" Style="{StaticResource FieldLabel}"/>
                         <ComboBox x:Name="ProfileBox" Width="220" SelectionChanged="ProfileBox_OnSelectionChanged"/>
@@ -62,10 +62,16 @@
                                     <ColumnDefinition Width="90"/>
                                 </Grid.ColumnDefinitions>
                                 <CheckBox IsChecked="{Binding Active, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"/>
-                                <TextBox Grid.Column="1" Margin="0,0,8,0" Text="{Binding TriggerKey, Mode=OneWay}"/>
-                                <TextBox Grid.Column="2" Margin="0,0,8,0" MinHeight="56" AcceptsReturn="True" TextWrapping="Wrap" Text="{Binding FireSequence, Mode=OneWay}"/>
-                                <TextBox Grid.Column="3" Margin="0,0,8,0" VerticalAlignment="Top" Text="{Binding Behavior, Mode=OneWay}"/>
-                                <TextBox Grid.Column="4" Margin="0,0,8,0" VerticalAlignment="Top" Text="{Binding Delay, Mode=OneWay}"/>
+                                <TextBox Grid.Column="1" Margin="0,0,8,0"
+                                         auto:KeyBox.IsCapture="True"
+                                         Text="{Binding DisplayTrigger, Mode=OneWay}"/>
+                                <TextBox Grid.Column="2" Margin="0,0,8,0" MinHeight="56" AcceptsReturn="True" TextWrapping="Wrap"
+                                         Text="{Binding FireSequence, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                <ComboBox Grid.Column="3" Margin="0,0,8,0" VerticalAlignment="Top"
+                                          ItemsSource="{Binding Behaviors}"
+                                          SelectedItem="{Binding Behavior, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBox Grid.Column="4" Margin="0,0,8,0" VerticalAlignment="Top"
+                                         Text="{Binding Delay, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                                 <TextBox Grid.Column="5" Margin="0,0,8,0" VerticalAlignment="Top" IsReadOnly="True" Text="{Binding Pixel, Mode=OneWay}"/>
                                 <TextBox Grid.Column="6" VerticalAlignment="Top" IsReadOnly="True" Text="{Binding Color, Mode=OneWay}"/>
                             </Grid>

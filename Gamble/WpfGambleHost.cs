@@ -11,11 +11,31 @@ namespace PoE.Gamble;
 internal sealed class WpfGambleHost : IGambleHost
 {
     private readonly InputSimulatorHost _input;
+    private ForegroundWindowMonitor? _foreground;
     private BulkHighlightWindow? _highlight;
+    private IReadOnlyList<BulkMapHighlightEntry>? _entries;
+    private GambleMapBulkSettings? _grid;
 
     public WpfGambleHost(InputSimulatorHost input)
     {
         _input = input;
+    }
+
+    public void WatchForeground()
+    {
+        if (_foreground != null)
+            return;
+
+        try
+        {
+            _foreground = new ForegroundWindowMonitor();
+            _foreground.ForegroundChanged += () => OnUi(RefreshHighlight);
+            _foreground.Start();
+        }
+        catch (InvalidOperationException)
+        {
+            _foreground = null;
+        }
     }
 
     public string? ReadClipboard()
@@ -51,7 +71,7 @@ internal sealed class WpfGambleHost : IGambleHost
 
     public void ApplyBulkMapHighlight(IReadOnlyList<BulkMapSlot> slots, GambleMapBulkSettings? grid)
     {
-        if (grid is null || grid.BrokenMapDisposition != BulkMapBrokenDisposition.Highlight || !_input.Simulator.IsActiveWindow())
+        if (grid is null || grid.BrokenMapDisposition != BulkMapBrokenDisposition.Highlight)
         {
             ClearBulkMapHighlight();
             return;
@@ -60,25 +80,47 @@ internal sealed class WpfGambleHost : IGambleHost
         var entries = BulkMapHighlightBuilder.Build(slots, grid);
         OnUi(() =>
         {
-            _highlight ??= new BulkHighlightWindow();
-            _highlight.ShowHighlights(entries);
+            _entries = entries;
+            _grid = grid;
+            RefreshHighlight();
         });
     }
 
     public void ClearBulkMapHighlight()
     {
-        OnUi(() => _highlight?.Hide());
+        OnUi(() =>
+        {
+            _entries = null;
+            _grid = null;
+            _highlight?.Hide();
+        });
     }
 
     public void Close()
     {
+        _foreground?.Dispose();
+        _foreground = null;
         OnUi(() =>
         {
+            _entries = null;
+            _grid = null;
             if (_highlight == null)
                 return;
             _highlight.Close();
             _highlight = null;
         });
+    }
+
+    private void RefreshHighlight()
+    {
+        if (_entries is not { Count: > 0 } || _grid is null || !_input.Simulator.IsActiveWindow())
+        {
+            _highlight?.Hide();
+            return;
+        }
+
+        _highlight ??= new BulkHighlightWindow();
+        _highlight.ShowHighlights(_entries, _grid);
     }
 
     private static void OnUi(Action action)

@@ -14,8 +14,10 @@ namespace PoE.dlls.Gamble.UI
         private static readonly Color RedBorder = Color.FromArgb(220, 220, 70, 70);
         private static readonly Color GreenFill = Color.FromArgb(90, 46, 125, 50);
         private static readonly Color GreenBorder = Color.FromArgb(220, 70, 180, 90);
-        private static readonly Color OrangeFill = Color.FromArgb(90, 220, 130, 40);
-        private static readonly Color OrangeBorder = Color.FromArgb(220, 255, 170, 70);
+        private static readonly Color AmberFill = Color.FromArgb(90, 224, 168, 58);
+        private static readonly Color AmberBorder = Color.FromArgb(220, 224, 168, 58);
+        private static readonly Color CyanFill = Color.FromArgb(90, 61, 184, 224);
+        private static readonly Color CyanBorder = Color.FromArgb(220, 61, 184, 224);
 
         private IReadOnlyList<BulkMapHighlightEntry> _highlights = [];
         private Rectangle _screenBounds = Rectangle.Empty;
@@ -154,8 +156,9 @@ namespace PoE.dlls.Gamble.UI
         private static void GetColors(BulkMapHighlightColor color, out Color fill, out Color border) =>
             (fill, border) = color switch
             {
-                BulkMapHighlightColor.Red => (RedFill, RedBorder),
-                BulkMapHighlightColor.Orange => (OrangeFill, OrangeBorder),
+                BulkMapHighlightColor.Broken => (RedFill, RedBorder),
+                BulkMapHighlightColor.Safe => (AmberFill, AmberBorder),
+                BulkMapHighlightColor.HighTier => (CyanFill, CyanBorder),
                 _ => (GreenFill, GreenBorder),
             };
     }

@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using PoE.dlls.Settings.Macros;
 
 namespace PoE.Config;
 
@@ -97,6 +98,10 @@ public static class UserConfigFile
             node["CorruptOnSuccess"] = bulk.CorruptOnSuccess;
             node["CorruptRequireEightMods"] = bulk.CorruptRequireEightMods;
             node["BrokenMapDisposition"] = bulk.BrokenMapDisposition;
+            node["HighlightBroken"] = bulk.HighlightBroken ?? "";
+            node["HighlightSafe"] = bulk.HighlightSafe ?? "";
+            node["HighlightSix"] = bulk.HighlightSix ?? "";
+            node["HighlightHighTier"] = bulk.HighlightHighTier ?? "";
             node["RefreshDelayMs"] = bulk.RefreshDelayMs;
             node["FastEmptyColorCheck"] = bulk.FastEmptyColorCheck;
             var anchor = ObjectOf(node, "CellAnchor");
@@ -233,6 +238,43 @@ public static class UserConfigFile
         });
     }
 
+    public static void UpsertMacroTrigger(string profileName, bool global, MacroTrigger trigger)
+    {
+        Update(root =>
+        {
+            var macros = ObjectOf(root, "Macros");
+            var profile = global
+                ? ObjectOf(macros, "GlobalProfile")
+                : FindBuildProfile(macros, profileName);
+            if (profile["Name"] is null)
+                profile["Name"] = profileName ?? "";
+
+            var triggers = profile["Triggers"] as JsonArray ?? new JsonArray();
+            profile["Triggers"] = triggers;
+            var item = FindTrigger(triggers, trigger.Id);
+            var created = item == null;
+            item ??= new JsonObject();
+            if (created)
+                triggers.Add(item);
+
+            item["Id"] = trigger.Id.ToString("D");
+            item["Active"] = trigger.Active;
+            item["TriggerKey"] = trigger.TriggerKey ?? "";
+            item["FireSequence"] = trigger.FireSequence ?? "";
+            item["Behavior"] = (int)trigger.Behavior;
+            item["KeyDelayMs"] = trigger.KeyDelayMs;
+            if (!created)
+                return;
+
+            item["CycleDelayMs"] = trigger.CycleDelayMs;
+            item["ToggleKey"] = trigger.ToggleKey ?? "";
+            item["PixelX"] = trigger.PixelX;
+            item["PixelY"] = trigger.PixelY;
+            item["ExpectedColor"] = string.IsNullOrWhiteSpace(trigger.ExpectedColor) ? "#000000" : trigger.ExpectedColor;
+            item["LockMs"] = trigger.LockMs;
+        });
+    }
+
     public static void UpdateNotesMarkdown(string profileName, string markdown)
     {
         Update(root =>
@@ -279,6 +321,42 @@ public static class UserConfigFile
             if (profile is JsonObject item)
                 SetProfileTriggerActive(item, id, active);
         }
+    }
+
+    private static JsonObject FindBuildProfile(JsonObject macros, string profileName)
+    {
+        var builds = macros["BuildProfiles"] as JsonArray ?? new JsonArray();
+        macros["BuildProfiles"] = builds;
+        foreach (var node in builds)
+        {
+            if (node is JsonObject item && string.Equals(Text(item, "Name"), profileName, StringComparison.OrdinalIgnoreCase))
+                return item;
+        }
+
+        var created = new JsonObject { ["Name"] = profileName ?? "" };
+        builds.Add(created);
+        return created;
+    }
+
+    private static JsonObject? FindTrigger(JsonArray triggers, Guid id)
+    {
+        foreach (var node in triggers)
+        {
+            if (node is not JsonObject trigger)
+                continue;
+            if (Guid.TryParse(Text(trigger, "Id"), out var found) && found == id)
+                return trigger;
+        }
+
+        return null;
+    }
+
+    private static string? Text(JsonObject obj, string name)
+    {
+        var node = Property(obj, name);
+        if (node is not JsonValue value)
+            return null;
+        return value.TryGetValue<string>(out var text) ? text : value.ToString();
     }
 
     private static void SetProfileTriggerActive(JsonObject profile, Guid id, bool active)
@@ -379,6 +457,10 @@ public sealed class MapBulkConfig
     public bool CorruptOnSuccess { get; set; }
     public bool CorruptRequireEightMods { get; set; }
     public int BrokenMapDisposition { get; set; }
+    public string HighlightBroken { get; set; } = "Red";
+    public string HighlightSafe { get; set; } = "Amber";
+    public string HighlightSix { get; set; } = "Green";
+    public string HighlightHighTier { get; set; } = "Cyan";
     public PointConfig CellAnchor { get; set; } = new();
     public PointConfig CellEnd { get; set; } = new();
     public int RefreshDelayMs { get; set; }

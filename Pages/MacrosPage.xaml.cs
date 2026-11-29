@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using PoE.Automation;
 using PoE.Config;
 using PoE.Macros;
@@ -14,7 +15,9 @@ public partial class MacrosPage : UserControl
 {
     private readonly MacroRuntime _runtime;
     private readonly List<MacroProfile> _profiles = [];
+    private readonly HashSet<MacroRowView> _dirty = [];
     private bool _loading = true;
+    private int _saveTicket;
 
     public MacrosPage(UserConfig config)
     {
@@ -22,6 +25,7 @@ public partial class MacrosPage : UserControl
         _ = config;
         _runtime = App.Macros;
         _runtime.Changed += OnRuntimeChanged;
+        Unloaded += (_, _) => FlushRows();
         LoadHeader();
         _loading = false;
     }
@@ -109,13 +113,55 @@ public partial class MacrosPage : UserControl
         ShowTriggers();
     }
 
-    private void ShowTriggers()
+    private void AddMacro_Click(object sender, RoutedEventArgs e)
     {
         var index = ProfileBox.SelectedIndex;
-        var triggers = index >= 0 && index < _profiles.Count
-            ? _profiles[index].Triggers ?? []
-            : [];
-        TriggerList.ItemsSource = triggers.Select(trigger => new MacroRowView(_runtime, trigger)).ToList();
+        if (index < 0 || index >= _profiles.Count)
+            return;
+        FlushRows();
+        _runtime.AddTrigger(_profiles[index]);
+    }
+
+    private void OnRowEdited(MacroRowView row, bool immediate)
+    {
+        _dirty.Add(row);
+        if (immediate)
+        {
+            FlushRows();
+            return;
+        }
+
+        var ticket = ++_saveTicket;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            if (ticket != _saveTicket)
+                return;
+            FlushRows();
+        });
+    }
+
+    private void FlushRows()
+    {
+        _saveTicket++;
+        if (_dirty.Count == 0)
+            return;
+        var rows = _dirty.ToList();
+        _dirty.Clear();
+        _runtime.CommitTriggers(rows.Select(row => (row.Profile, row.Trigger)));
+    }
+
+    private void ShowTriggers()
+    {
+        FlushRows();
+        var index = ProfileBox.SelectedIndex;
+        var profile = index >= 0 && index < _profiles.Count ? _profiles[index] : null;
+        var triggers = profile?.Triggers ?? [];
+        TriggerList.ItemsSource = triggers.Select(trigger =>
+        {
+            var row = new MacroRowView(_runtime, profile!, trigger);
+            row.Edited = OnRowEdited;
+            return row;
+        }).ToList();
     }
 }
 
@@ -123,12 +169,34 @@ public sealed class MacroRowView : INotifyPropertyChanged
 {
     private readonly MacroRuntime _runtime;
     private readonly MacroTrigger _trigger;
+    private string _displayTrigger;
+    private bool _triggerKeyValid = true;
 
-    public MacroRowView(MacroRuntime runtime, MacroTrigger trigger)
+    public MacroRowView(MacroRuntime runtime, MacroProfile profile, MacroTrigger trigger)
     {
         _runtime = runtime;
+        Profile = profile;
         _trigger = trigger;
+        if (KeyBinding.TryResolveStored(trigger.TriggerKey, out var send, out var display))
+        {
+            _trigger.TriggerKey = send;
+            _displayTrigger = display;
+            _triggerKeyValid = true;
+        }
+        else
+        {
+            _displayTrigger = trigger.TriggerKey ?? "";
+            _triggerKeyValid = string.IsNullOrWhiteSpace(trigger.TriggerKey);
+        }
     }
+
+    public MacroProfile Profile { get; }
+
+    public MacroTrigger Trigger => _trigger;
+
+    public IReadOnlyList<string> Behaviors { get; } = Enum.GetNames<MacroBehavior>();
+
+    public Action<MacroRowView, bool>? Edited { get; set; }
 
     public bool Active
     {
@@ -142,13 +210,63 @@ public sealed class MacroRowView : INotifyPropertyChanged
         }
     }
 
-    public string TriggerKey => _trigger.TriggerKey;
+    public string DisplayTrigger => _displayTrigger;
 
-    public string FireSequence => _trigger.FireSequence;
+    public bool TriggerKeyValid => _triggerKeyValid;
 
-    public string Behavior => _trigger.Behavior.ToString();
+    public void ApplyTriggerKey(string send, string display)
+    {
+        _displayTrigger = display;
+        _triggerKeyValid = true;
+        OnPropertyChanged(nameof(DisplayTrigger));
+        OnPropertyChanged(nameof(TriggerKeyValid));
+        if (_trigger.TriggerKey == send)
+            return;
+        _trigger.TriggerKey = send;
+        Edited?.Invoke(this, true);
+    }
 
-    public string Delay => _trigger.KeyDelayMs.ToString(CultureInfo.InvariantCulture);
+    public string FireSequence
+    {
+        get => _trigger.FireSequence;
+        set
+        {
+            var next = value ?? "";
+            if (next == _trigger.FireSequence)
+                return;
+            _trigger.FireSequence = next;
+            OnPropertyChanged();
+            Edited?.Invoke(this, false);
+        }
+    }
+
+    public string Behavior
+    {
+        get => _trigger.Behavior.ToString();
+        set
+        {
+            if (!Enum.TryParse<MacroBehavior>(value, out var behavior) || behavior == _trigger.Behavior)
+                return;
+            _trigger.Behavior = behavior;
+            OnPropertyChanged();
+            Edited?.Invoke(this, true);
+        }
+    }
+
+    public string Delay
+    {
+        get => _trigger.KeyDelayMs.ToString(CultureInfo.InvariantCulture);
+        set
+        {
+            if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var delay) || delay < 0)
+                return;
+            if (delay == _trigger.KeyDelayMs)
+                return;
+            _trigger.KeyDelayMs = delay;
+            OnPropertyChanged();
+            Edited?.Invoke(this, false);
+        }
+    }
 
     public string Pixel => $"{_trigger.PixelX}, {_trigger.PixelY}";
 

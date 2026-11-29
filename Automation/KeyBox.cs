@@ -60,6 +60,8 @@ public static class KeyBox
 
         if (box.DataContext is FlaskSlotView slot)
             slot.ApplyKey(send, display);
+        else if (box.DataContext is MacroRowView row)
+            row.ApplyTriggerKey(send, display);
         else
             box.Text = display;
 
@@ -72,6 +74,12 @@ public static class KeyBox
         if (box.DataContext is FlaskSlotView slot)
         {
             Paint(box, slot.KeyValid);
+            return;
+        }
+
+        if (box.DataContext is MacroRowView row)
+        {
+            Paint(box, row.TriggerKeyValid);
             return;
         }
 

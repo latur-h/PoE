@@ -12,6 +12,7 @@ using PoE.dlls.InteropServices;
 using PoE.dlls.Logger;
 using PoE.dlls.Settings.Mods;
 using PoE.GameData;
+using PoE.Overlay;
 
 namespace PoE.Pages;
 
@@ -316,6 +317,22 @@ public partial class GamblePage : UserControl
         CommitBulk();
     }
 
+    private void HighlightColor_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_filling)
+            return;
+        var bulk = Bulk();
+        bulk.HighlightBroken = SelectedSwatch(ColorBroken, BulkHighlightPalette.Broken);
+        bulk.HighlightSafe = SelectedSwatch(ColorSafe, BulkHighlightPalette.Safe);
+        bulk.HighlightSix = SelectedSwatch(ColorSix, BulkHighlightPalette.Six);
+        bulk.HighlightHighTier = SelectedSwatch(ColorHighTier, BulkHighlightPalette.HighTier);
+        App.Gamble.UseHighlightColors(bulk);
+        CommitBulk();
+    }
+
+    private static string SelectedSwatch(ComboBox box, string fallback) =>
+        box.SelectedItem is HighlightSwatch swatch ? swatch.Name : fallback;
+
     private void Refresh_Changed(object sender, TextChangedEventArgs e)
     {
         if (_filling)
@@ -523,6 +540,10 @@ public partial class GamblePage : UserControl
         CellEnd = new Coordinates(bulk.CellEnd?.X ?? 0, bulk.CellEnd?.Y ?? 0),
         RefreshDelayMs = bulk.RefreshDelayMs,
         FastEmptyColorCheck = bulk.FastEmptyColorCheck,
+        HighlightBroken = bulk.HighlightBroken,
+        HighlightSafe = bulk.HighlightSafe,
+        HighlightSix = bulk.HighlightSix,
+        HighlightHighTier = bulk.HighlightHighTier,
         EmptySlotSignatures = (bulk.EmptySlotSignatures ?? []).Select(slot => new BulkEmptySlotSignature
         {
             X = slot.X,
@@ -548,12 +569,25 @@ public partial class GamblePage : UserControl
         EightMods.IsChecked = bulk.CorruptRequireEightMods;
         EightMods.IsEnabled = bulk.CorruptOnSuccess;
         BrokenBox.SelectedIndex = Math.Clamp(bulk.BrokenMapDisposition, 0, 1);
+        bulk.HighlightBroken = BindSwatches(ColorBroken, bulk.HighlightBroken, BulkHighlightPalette.Broken);
+        bulk.HighlightSafe = BindSwatches(ColorSafe, bulk.HighlightSafe, BulkHighlightPalette.Safe);
+        bulk.HighlightSix = BindSwatches(ColorSix, bulk.HighlightSix, BulkHighlightPalette.Six);
+        bulk.HighlightHighTier = BindSwatches(ColorHighTier, bulk.HighlightHighTier, BulkHighlightPalette.HighTier);
         var anchor = bulk.CellAnchor ?? new PointConfig();
         var end = bulk.CellEnd ?? new PointConfig();
         CellFirst.Text = anchor.Text;
         CellLast.Text = end.Text;
         RefreshMs.Text = bulk.RefreshDelayMs.ToString(CultureInfo.InvariantCulture);
         FastEmpty.IsChecked = bulk.FastEmptyColorCheck;
+    }
+
+    private static string BindSwatches(ComboBox box, string stored, string fallback)
+    {
+        var name = BulkHighlightPalette.Normalize(stored, fallback);
+        if (box.ItemsSource == null)
+            box.ItemsSource = BulkHighlightPalette.Swatches;
+        box.SelectedItem = BulkHighlightPalette.Swatches.First(swatch => swatch.Name == name);
+        return name;
     }
 
     private sealed record ModeChoice(string Key, string Label)

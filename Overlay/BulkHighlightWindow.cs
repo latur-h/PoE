@@ -5,6 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using PoE.dlls.Gamble.Bulk;
+using PoE.dlls.Settings.Mods;
 
 namespace PoE.Overlay;
 
@@ -31,7 +32,7 @@ public sealed class BulkHighlightWindow : Window
         Content = _canvas;
     }
 
-    public void ShowHighlights(IReadOnlyList<BulkMapHighlightEntry> entries)
+    public void ShowHighlights(IReadOnlyList<BulkMapHighlightEntry> entries, GambleMapBulkSettings colors)
     {
         if (entries.Count == 0)
         {
@@ -54,9 +55,10 @@ public sealed class BulkHighlightWindow : Window
         {
             var (fill, stroke) = entry.Color switch
             {
-                BulkMapHighlightColor.Green => (Color.FromArgb(90, 46, 125, 50), Color.FromArgb(220, 70, 180, 90)),
-                BulkMapHighlightColor.Orange => (Color.FromArgb(90, 220, 130, 40), Color.FromArgb(220, 255, 170, 70)),
-                _ => (Color.FromArgb(90, 198, 40, 40), Color.FromArgb(220, 220, 70, 70)),
+                BulkMapHighlightColor.Safe => BulkHighlightPalette.Paint(colors.HighlightSafe, BulkHighlightPalette.Safe),
+                BulkMapHighlightColor.Six => BulkHighlightPalette.Paint(colors.HighlightSix, BulkHighlightPalette.Six),
+                BulkMapHighlightColor.HighTier => BulkHighlightPalette.Paint(colors.HighlightHighTier, BulkHighlightPalette.HighTier),
+                _ => BulkHighlightPalette.Paint(colors.HighlightBroken, BulkHighlightPalette.Broken),
             };
             var mark = new Rectangle
             {

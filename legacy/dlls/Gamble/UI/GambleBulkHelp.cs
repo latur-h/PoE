@@ -101,9 +101,10 @@ namespace PoE.dlls.Gamble.UI
             "Broken maps — Highlight mode",
             "When Broken is set to Highlight, failed maps are not stashed during the session.\r\n\r\n" +
             "After the bulk run finishes, a small transparent click-through overlay draws colored circles on each non-empty grid cell:\r\n" +
-            "• Orange — rules passed, 8 or more affix mods\r\n" +
-            "• Green — rules passed, exactly 6 affix mods\r\n" +
-            "• Red — rules failed, fewer than 6 affix mods, or any other affix count\r\n\r\n" +
+            "• Red — an exclude rule matched\r\n" +
+            "• Amber — exclude passed, but the include rules missed or the map has fewer than 6 affixes\r\n" +
+            "• Green — include rules passed and the map has exactly 6 affixes\r\n" +
+            "• Cyan — include rules passed and the map has more than 6 affixes\r\n\r\n" +
             "The overlay only covers the grid area (not the full screen), passes mouse clicks to the game, and hides when PoE is not the foreground window. Stopping gamble also clears highlights.\r\n\r\n" +
             "With Stash mode instead, broken maps are sent to stash with Ctrl+LMB after the session.");
 

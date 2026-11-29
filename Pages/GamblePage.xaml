@@ -82,6 +82,41 @@
                         <ComboBoxItem Content="Highlight"/>
                     </ComboBox>
                 </StackPanel>
+                <UniformGrid Columns="2" Margin="0,8,0,0">
+                    <UniformGrid.Resources>
+                        <DataTemplate x:Key="SwatchItem">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="12" Height="12" CornerRadius="2" Margin="0,0,8,0" VerticalAlignment="Center"
+                                        Background="{Binding Brush}"/>
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </UniformGrid.Resources>
+                    <StackPanel Margin="0,0,12,8">
+                        <TextBlock Text="Broken" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="ColorBroken" Width="160" Margin="0,4,0,0"
+                                  ItemTemplate="{StaticResource SwatchItem}"
+                                  SelectionChanged="HighlightColor_Changed"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,8">
+                        <TextBlock Text="Safe" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="ColorSafe" Width="160" Margin="0,4,0,0"
+                                  ItemTemplate="{StaticResource SwatchItem}"
+                                  SelectionChanged="HighlightColor_Changed"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="Six" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="ColorSix" Width="160" Margin="0,4,0,0"
+                                  ItemTemplate="{StaticResource SwatchItem}"
+                                  SelectionChanged="HighlightColor_Changed"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="High tier" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="ColorHighTier" Width="160" Margin="0,4,0,0"
+                                  ItemTemplate="{StaticResource SwatchItem}"
+                                  SelectionChanged="HighlightColor_Changed"/>
+                    </StackPanel>
+                </UniformGrid>
                 <TextBlock x:Name="GridStatus" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,8"/>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock Text="First" Style="{StaticResource FieldLabel}"/>
