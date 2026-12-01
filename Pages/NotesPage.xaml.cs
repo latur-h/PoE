@@ -10,7 +10,11 @@ namespace PoE.Pages;
 
 public partial class NotesPage : UserControl
 {
+    private const int MaxProfiles = 100;
+
+    private readonly NotesConfig _notes;
     private readonly List<NotesProfileConfig> _profiles;
+    private bool _filling;
     private int _shown = -1;
     private bool _editing;
     private bool _webReady;
@@ -22,14 +26,17 @@ public partial class NotesPage : UserControl
     {
         InitializeComponent();
         Preview.DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x1E, 0x1F, 0x22);
-        _profiles = config.Notes?.Profiles ?? [];
-        foreach (var profile in _profiles)
-            ProfileBox.Items.Add(string.IsNullOrWhiteSpace(profile.Name) ? "Default" : profile.Name);
+        _notes = config.Notes ??= new NotesConfig();
+        _profiles = _notes.Profiles;
+        if (_profiles.Count == 0)
+        {
+            _profiles.Add(new NotesProfileConfig { Name = "Default" });
+            _notes.ActiveProfileName = "Default";
+        }
 
         Loaded += async (_, _) => await EnsurePreviewAsync();
-        var active = config.Notes?.ActiveProfileName;
-        var index = _profiles.FindIndex(p => string.Equals(p.Name, active, StringComparison.OrdinalIgnoreCase));
-        ProfileBox.SelectedIndex = index >= 0 ? index : (_profiles.Count > 0 ? 0 : -1);
+        FillProfiles(_notes.ActiveProfileName);
+        ShowSelected();
     }
 
     private async Task EnsurePreviewAsync()
@@ -109,7 +116,68 @@ public partial class NotesPage : UserControl
 
     private void ProfileBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_filling)
+            return;
         CommitShown();
+        ShowSelected();
+        _notes.ActiveProfileName = CurrentName();
+        UserConfigFile.UpdateNotesProfiles(_notes.ActiveProfileName, _profiles);
+    }
+
+    private void AddProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_profiles.Count >= MaxProfiles)
+            return;
+        CommitShown();
+        var name = ProfileNameWindow.Ask(
+            Window.GetWindow(this),
+            SuggestName(),
+            candidate =>
+            {
+                if (string.IsNullOrWhiteSpace(candidate))
+                    return "Name is required.";
+                return _profiles.Any(profile => string.Equals(profile.Name, candidate, StringComparison.OrdinalIgnoreCase))
+                    ? "That name is already in use."
+                    : null;
+            });
+        if (name == null)
+            return;
+
+        _profiles.Add(new NotesProfileConfig { Name = name });
+        _notes.ActiveProfileName = name;
+        FillProfiles(name);
+        ShowSelected();
+        UserConfigFile.UpdateNotesProfiles(name, _profiles);
+    }
+
+    private void RemoveProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_profiles.Count <= 1 || _shown < 0 || _shown >= _profiles.Count)
+            return;
+        CommitShown();
+        _profiles.RemoveAt(_shown);
+        var active = _profiles[0].Name ?? "Default";
+        _notes.ActiveProfileName = active;
+        FillProfiles(active);
+        ShowSelected();
+        UserConfigFile.UpdateNotesProfiles(active, _profiles);
+    }
+
+    private void FillProfiles(string? select)
+    {
+        _filling = true;
+        ProfileBox.Items.Clear();
+        foreach (var profile in _profiles)
+            ProfileBox.Items.Add(string.IsNullOrWhiteSpace(profile.Name) ? "Default" : profile.Name);
+        var index = _profiles.FindIndex(profile => string.Equals(profile.Name, select, StringComparison.OrdinalIgnoreCase));
+        ProfileBox.SelectedIndex = index >= 0 ? index : (_profiles.Count > 0 ? 0 : -1);
+        _filling = false;
+        RemoveProfile.IsEnabled = _profiles.Count > 1;
+        AddProfile.IsEnabled = _profiles.Count < MaxProfiles;
+    }
+
+    private void ShowSelected()
+    {
         _shown = ProfileBox.SelectedIndex;
         _markdown = _shown >= 0 && _shown < _profiles.Count ? _profiles[_shown].Markdown ?? "" : "";
         if (_editing)
@@ -119,6 +187,22 @@ public partial class NotesPage : UserControl
         }
 
         ShowDocument();
+    }
+
+    private string CurrentName() =>
+        _shown >= 0 && _shown < _profiles.Count ? _profiles[_shown].Name ?? "" : "";
+
+    private string SuggestName()
+    {
+        var names = _profiles.Select(profile => profile.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        for (var i = 2; i <= MaxProfiles + 1; i++)
+        {
+            var candidate = $"Profile {i}";
+            if (!names.Contains(candidate))
+                return candidate;
+        }
+
+        return "New profile";
     }
 
     private void Edit_Click(object sender, RoutedEventArgs e) => EnterEdit();

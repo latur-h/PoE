@@ -275,6 +275,49 @@ public static class UserConfigFile
         });
     }
 
+    public static void UpdateNotesProfiles(string activeName, IReadOnlyList<NotesProfileConfig> profiles)
+    {
+        Update(root =>
+        {
+            var notes = ObjectOf(root, "Notes");
+            notes["ActiveProfileName"] = activeName ?? "";
+            var existing = notes["Profiles"] as JsonArray ?? new JsonArray();
+            var next = new JsonArray();
+            foreach (var profile in profiles)
+            {
+                JsonObject? match = null;
+                foreach (var node in existing)
+                {
+                    if (node is JsonObject item
+                        && string.Equals(item["Name"]?.GetValue<string>(), profile.Name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        match = item;
+                        break;
+                    }
+                }
+
+                if (match == null)
+                {
+                    match = new JsonObject
+                    {
+                        ["Name"] = profile.Name ?? "",
+                        ["Markdown"] = profile.Markdown ?? "",
+                    };
+                }
+                else
+                {
+                    existing.Remove(match);
+                    match["Name"] = profile.Name ?? "";
+                    match["Markdown"] = profile.Markdown ?? "";
+                }
+
+                next.Add(match);
+            }
+
+            notes["Profiles"] = next;
+        });
+    }
+
     public static void UpdateNotesMarkdown(string profileName, string markdown)
     {
         Update(root =>

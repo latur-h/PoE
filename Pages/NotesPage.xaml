@@ -13,6 +13,8 @@
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
                     <TextBlock Text="Profile" Style="{StaticResource FieldLabel}"/>
                     <ComboBox x:Name="ProfileBox" Width="220" SelectionChanged="ProfileBox_OnSelectionChanged"/>
+                    <Button x:Name="AddProfile" Content="+" Width="28" Style="{StaticResource QuietButton}" Margin="8,0,0,0" Click="AddProfile_Click" ToolTip="New profile"/>
+                    <Button x:Name="RemoveProfile" Content="−" Width="28" Style="{StaticResource QuietButton}" Margin="8,0,0,0" Click="RemoveProfile_Click" ToolTip="Remove profile"/>
                     <Button Content="Edit" Style="{StaticResource QuietButton}" Margin="12,0,0,0" Click="Edit_Click"/>
                     <Button Content="Preview" Style="{StaticResource QuietButton}" Margin="8,0,0,0" Click="Preview_Click"/>
                 </StackPanel>
