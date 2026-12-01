@@ -40,7 +40,68 @@ public static class KeyBox
         box.IsReadOnly = true;
         box.PreviewTextInput += (_, args) => args.Handled = true;
         box.PreviewKeyDown += OnPreviewKeyDown;
+        box.PreviewMouseDown += OnPreviewMouseDown;
+        box.GotKeyboardFocus += OnTriggerFocus;
+        box.ContextMenuOpening += OnContextMenuOpening;
         box.Loaded += (_, _) => Refresh(box);
+    }
+
+    private static void OnTriggerFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is not TextBox box || box.DataContext is not MacroRowView)
+            return;
+        if (Window.GetWindow(box) is not Window window)
+            return;
+
+        MouseButtonEventHandler handler = (_, args) => CaptureTriggerMouse(box, args);
+        window.PreviewMouseDown += handler;
+        box.LostKeyboardFocus += OnLost;
+
+        void OnLost(object? s, KeyboardFocusChangedEventArgs args)
+        {
+            window.PreviewMouseDown -= handler;
+            box.LostKeyboardFocus -= OnLost;
+        }
+    }
+
+    private static void OnPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not TextBox box)
+            return;
+        CaptureTriggerMouse(box, e);
+    }
+
+    private static void OnContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (sender is TextBox box && box.DataContext is MacroRowView)
+            e.Handled = true;
+    }
+
+    private static void CaptureTriggerMouse(TextBox box, MouseButtonEventArgs e)
+    {
+        if (box.DataContext is not MacroRowView row || e.ChangedButton == MouseButton.Left)
+            return;
+
+        var name = e.ChangedButton switch
+        {
+            MouseButton.Right => "RButton",
+            MouseButton.Middle => "MButton",
+            MouseButton.XButton1 => "XButton1",
+            MouseButton.XButton2 => "XButton2",
+            _ => null,
+        };
+        if (name == null)
+            return;
+        if (!KeyBinding.TryResolveStored(name, out var send, out var display))
+        {
+            Paint(box, false);
+            return;
+        }
+
+        e.Handled = true;
+        row.ApplyTriggerKey(send, display);
+        Paint(box, true);
+        box.RaiseEvent(new RoutedEventArgs(KeyCapturedEvent, box));
     }
 
     private static void OnPreviewKeyDown(object sender, KeyEventArgs e)
