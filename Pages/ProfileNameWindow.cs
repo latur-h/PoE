@@ -1,12 +1,13 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using PoE.Controls;
 
 namespace PoE.Pages;
 
 public static class ProfileNameWindow
 {
-    public static string? Ask(Window? owner, string suggested, Func<string, string?> validate)
+    public static string? Ask(Window? owner, string suggested, Func<string, string?> validate, string title = "New profile")
     {
         var error = new TextBlock
         {
@@ -20,7 +21,6 @@ public static class ProfileNameWindow
         {
             Content = "OK",
             Width = 76,
-            Style = (Style)Application.Current.FindResource("QuietButton"),
             IsDefault = true,
         };
         var cancel = new Button
@@ -35,7 +35,7 @@ public static class ProfileNameWindow
         {
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 12, 0, 0),
+            Margin = new Thickness(0, 16, 0, 0),
         };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
@@ -44,26 +44,38 @@ public static class ProfileNameWindow
         body.Children.Add(new TextBlock
         {
             Text = "Profile name",
-            Foreground = Brush("MutedBrush"),
+            Style = (Style)Application.Current.FindResource("FieldLabel"),
             Margin = new Thickness(0, 0, 0, 6),
         });
         body.Children.Add(box);
         body.Children.Add(error);
         body.Children.Add(buttons);
 
+        var layout = new DockPanel();
+        var bar = new AppTitleBar { ShowMinimize = false, ShowMaximize = false };
+        DockPanel.SetDock(bar, Dock.Top);
+        layout.Children.Add(bar);
+        layout.Children.Add(body);
+
         string? result = null;
         var window = new Window
         {
-            Title = "New profile",
+            Title = title,
             Width = 380,
             SizeToContent = SizeToContent.Height,
+            WindowStyle = WindowStyle.None,
             ResizeMode = ResizeMode.NoResize,
             WindowStartupLocation = owner == null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
             Owner = owner,
             ShowInTaskbar = false,
-            Background = Brush("PanelBrush"),
+            Background = Brush("BgBrush"),
             Foreground = Brush("TextBrush"),
-            Content = body,
+            Content = new Border
+            {
+                BorderBrush = Brush("LineBrush"),
+                BorderThickness = new Thickness(1),
+                Child = layout,
+            },
         };
         ok.Click += (_, _) =>
         {
@@ -79,8 +91,11 @@ public static class ProfileNameWindow
             result = name;
             window.DialogResult = true;
         };
-        box.SelectAll();
-        box.Focus();
+        window.Loaded += (_, _) =>
+        {
+            box.Focus();
+            box.SelectAll();
+        };
         return window.ShowDialog() == true ? result : null;
     }
 

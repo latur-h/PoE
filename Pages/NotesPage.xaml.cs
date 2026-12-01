@@ -150,6 +150,35 @@ public partial class NotesPage : UserControl
         UserConfigFile.UpdateNotesProfiles(name, _profiles);
     }
 
+    private void RenameProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_shown < 0 || _shown >= _profiles.Count)
+            return;
+        CommitShown();
+        var current = _profiles[_shown].Name ?? "";
+        var name = ProfileNameWindow.Ask(
+            Window.GetWindow(this),
+            current,
+            candidate =>
+            {
+                if (string.IsNullOrWhiteSpace(candidate))
+                    return "Name is required.";
+                if (string.Equals(candidate, current, StringComparison.OrdinalIgnoreCase))
+                    return null;
+                return _profiles.Any(profile => string.Equals(profile.Name, candidate, StringComparison.OrdinalIgnoreCase))
+                    ? "That name is already in use."
+                    : null;
+            },
+            "Rename profile");
+        if (name == null || string.Equals(name, current, StringComparison.Ordinal))
+            return;
+
+        _profiles[_shown].Name = name;
+        _notes.ActiveProfileName = name;
+        FillProfiles(name);
+        UserConfigFile.UpdateNotesProfiles(name, _profiles);
+    }
+
     private void RemoveProfile_Click(object sender, RoutedEventArgs e)
     {
         if (_profiles.Count <= 1 || _shown < 0 || _shown >= _profiles.Count)
