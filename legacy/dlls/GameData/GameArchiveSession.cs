@@ -15,11 +15,11 @@ namespace PoE.dlls.GameData
         // Item/map gamble autocomplete needs global stats, local weapon stats, map/atlas text, and cluster/passive lines.
         private static readonly string[] StatDescriptionFiles =
         [
-            "metadata/statdescriptions/stat_descriptions.txt",
-            "metadata/statdescriptions/weapon_stat_descriptions.txt",
-            "metadata/statdescriptions/map_stat_descriptions.txt",
-            "metadata/statdescriptions/atlas_stat_descriptions.txt",
-            "metadata/statdescriptions/passive_skill_stat_descriptions.txt",
+            "metadata/statdescriptions/stat_descriptions.csd",
+            "metadata/statdescriptions/weapon_stat_descriptions.csd",
+            "metadata/statdescriptions/map_stat_descriptions.csd",
+            "metadata/statdescriptions/atlas_stat_descriptions.csd",
+            "metadata/statdescriptions/passive_skill_stat_descriptions.csd",
         ];
 
         private readonly string _gameFolder;

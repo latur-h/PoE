@@ -48,6 +48,8 @@ namespace PoE.dlls.GameData
                     string type = colEl.GetProperty("type").GetString()!;
                     if (type == "array")
                         type = "i32";
+                    else if (type == "enumrow")
+                        type = "u32";
 
                     if (colEl.GetProperty("array").GetBoolean())
                         type = "array|" + type;
