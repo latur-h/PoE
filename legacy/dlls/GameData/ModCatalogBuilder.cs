@@ -29,7 +29,9 @@ namespace PoE.dlls.GameData
             byte[] tagsBytes,
             byte[] statsBytes,
             IReadOnlyList<(string Path, byte[] Bytes)> statDescriptionFiles,
-            byte[]? essencesBytes = null)
+            byte[]? essencesBytes = null,
+            string? gameVersion = null,
+            Action<string>? captureEldritchSheet = null)
         {
             var mods = LibDat2DatTable.Load(modsBytes, "mods", schemaJsonPath);
             var tags = LibDat2DatTable.Load(tagsBytes, "tags", schemaJsonPath);
@@ -41,6 +43,18 @@ namespace PoE.dlls.GameData
             (StatDescriptionCatalog statDescriptions, HashSet<string> mapStatIds) =
                 StatDescriptionParser.ParseEnglishTemplatesFromFiles(statDescriptionFiles);
             GameDataLog.Info($"Stat description templates: {statDescriptions.StatCount} ({mapStatIds.Count} map/atlas stat ids).");
+
+            if (captureEldritchSheet is not null)
+            {
+                try
+                {
+                    captureEldritchSheet(EldritchImplicitSheet.Render(mods, tags, stats, statDescriptions, gameVersion));
+                }
+                catch (Exception ex)
+                {
+                    GameDataLog.Error("Could not build the eldritch implicit sheet.", ex);
+                }
+            }
 
             string?[] tagIds = BuildTagIds(tags);
             string?[] statIds = BuildStatIds(stats);

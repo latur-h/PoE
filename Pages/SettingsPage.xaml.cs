@@ -6,6 +6,7 @@ using Microsoft.Win32;
 using PoE.Automation;
 using PoE.Config;
 using PoE.GameData;
+using PoE.Notes;
 
 namespace PoE.Pages;
 
@@ -90,6 +91,8 @@ public partial class SettingsPage : UserControl
             _config.GameData.ModCacheEntryCount = result.EntryCount;
             _config.GameData.ModCacheRefreshedUtc = refreshed;
             UserConfigFile.UpdateGameData(folder, result.EntryCount, refreshed);
+            if (!string.IsNullOrEmpty(result.EldritchSheet))
+                EldritchNoteStore.Write(_config, result.EldritchSheet, result.GameVersion);
         }
 
         ModCacheStatus.Text = result.Message;

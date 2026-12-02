@@ -81,6 +81,8 @@ namespace PoE.dlls.GameData
                 GameDataLog.Info($"Read {path} ({FormatBytes(bytes.Length)}).");
 
             HashSet<ModCatalogEntry> uniqueEntries;
+            string? gameVersion = GameClientVersion.TryRead(gameFolder);
+            string? eldritchSheet = null;
             try
             {
                 uniqueEntries = ModCatalogBuilder.Build(
@@ -89,7 +91,9 @@ namespace PoE.dlls.GameData
                     tagsBytes,
                     statsBytes,
                     statDescriptionFiles,
-                    essencesBytes);
+                    essencesBytes,
+                    gameVersion,
+                    html => eldritchSheet = html);
             }
             catch (Exception ex)
             {
@@ -128,7 +132,20 @@ namespace PoE.dlls.GameData
 
             int filesRead = 3 + statDescriptionFiles.Count;
             GameDataLog.Info($"Refresh complete — {uniqueEntries.Count} suggestions from {filesRead} file(s).");
-            return GameDataRefreshResult.Ok(uniqueEntries.Count, filesRead);
+            GameDataRefreshResult result = GameDataRefreshResult.Ok(uniqueEntries.Count, filesRead);
+            if (!string.IsNullOrEmpty(eldritchSheet))
+            {
+                string versionNote = string.IsNullOrWhiteSpace(gameVersion) ? "version unavailable" : gameVersion;
+                GameDataLog.Info($"Eldritch implicit sheet updated ({versionNote}).");
+                result = result with
+                {
+                    Message = result.Message + $" Eldritch sheet updated ({versionNote}).",
+                    EldritchSheet = eldritchSheet,
+                    GameVersion = gameVersion,
+                };
+            }
+
+            return result;
         }
 
         private static bool ReadDatFile(GameArchiveSession archive, string path, out byte[] bytes)
@@ -175,7 +192,13 @@ namespace PoE.dlls.GameData
         }
     }
 
-    public readonly record struct GameDataRefreshResult(bool Success, string Message, int EntryCount, int FilesRead)
+    public readonly record struct GameDataRefreshResult(
+        bool Success,
+        string Message,
+        int EntryCount,
+        int FilesRead,
+        string? EldritchSheet = null,
+        string? GameVersion = null)
     {
         public static GameDataRefreshResult Ok(int entryCount, int filesRead) =>
             new(true, $"Loaded {entryCount} modifier names/descriptions from {filesRead} file(s).", entryCount, filesRead);

@@ -34,6 +34,12 @@ public partial class NotesPage : UserControl
             _notes.ActiveProfileName = "Default";
         }
 
+        var addedEldritch = EnsureEldritchNote();
+        ApplyPinOrder();
+        if (addedEldritch)
+            UserConfigFile.UpdateNotesProfiles(_notes.ActiveProfileName, _profiles);
+
+        EldritchNoteStore.Changed += OnEldritchNoteChanged;
         Loaded += async (_, _) => await EnsurePreviewAsync();
         FillProfiles(_notes.ActiveProfileName);
         ShowSelected();
@@ -179,9 +185,32 @@ public partial class NotesPage : UserControl
         UserConfigFile.UpdateNotesProfiles(name, _profiles);
     }
 
+    private void PinProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_shown < 0 || _shown >= _profiles.Count)
+            return;
+        CommitShown();
+        var profile = _profiles[_shown];
+        profile.Pinned = !profile.Pinned;
+        _profiles.RemoveAt(_shown);
+        if (profile.Pinned)
+            _profiles.Insert(0, profile);
+        else
+        {
+            var insert = _profiles.FindIndex(item => !item.Pinned);
+            _profiles.Insert(insert < 0 ? _profiles.Count : insert, profile);
+        }
+
+        var name = profile.Name ?? "";
+        _notes.ActiveProfileName = name;
+        FillProfiles(name);
+        ShowSelected();
+        UserConfigFile.UpdateNotesProfiles(name, _profiles);
+    }
+
     private void RemoveProfile_Click(object sender, RoutedEventArgs e)
     {
-        if (_profiles.Count <= 1 || _shown < 0 || _shown >= _profiles.Count)
+        if (_profiles.Count <= 1 || _shown < 0 || _shown >= _profiles.Count || IsEldritch(_profiles[_shown]))
             return;
         CommitShown();
         _profiles.RemoveAt(_shown);
@@ -197,18 +226,23 @@ public partial class NotesPage : UserControl
         _filling = true;
         ProfileBox.Items.Clear();
         foreach (var profile in _profiles)
-            ProfileBox.Items.Add(string.IsNullOrWhiteSpace(profile.Name) ? "Default" : profile.Name);
+        {
+            if (string.IsNullOrWhiteSpace(profile.Name))
+                profile.Name = "Default";
+            ProfileBox.Items.Add(profile);
+        }
+
         var index = _profiles.FindIndex(profile => string.Equals(profile.Name, select, StringComparison.OrdinalIgnoreCase));
         ProfileBox.SelectedIndex = index >= 0 ? index : (_profiles.Count > 0 ? 0 : -1);
         _filling = false;
-        RemoveProfile.IsEnabled = _profiles.Count > 1;
-        AddProfile.IsEnabled = _profiles.Count < MaxProfiles;
+        UpdateProfileChrome();
     }
 
     private void ShowSelected()
     {
         _shown = ProfileBox.SelectedIndex;
         _markdown = _shown >= 0 && _shown < _profiles.Count ? _profiles[_shown].Markdown ?? "" : "";
+        UpdateProfileChrome();
         if (_editing)
         {
             Editor.Text = _markdown;
@@ -216,6 +250,81 @@ public partial class NotesPage : UserControl
         }
 
         ShowDocument();
+    }
+
+    private bool EnsureEldritchNote()
+    {
+        if (_profiles.Any(IsEldritch))
+            return false;
+
+        var name = "Implicits";
+        var used = _profiles.Select(profile => profile.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (used.Contains(name))
+            name = "Eldritch implicits";
+        var suffix = 2;
+        while (used.Contains(name))
+            name = $"Eldritch implicits {suffix++}";
+
+        _profiles.Add(new NotesProfileConfig
+        {
+            Id = EldritchImplicitsNote.Id,
+            Name = name,
+            Markdown = EldritchImplicitsNote.Markdown,
+        });
+        return true;
+    }
+
+    private void ApplyPinOrder()
+    {
+        var ordered = _profiles
+            .Select((profile, index) => (profile, index))
+            .OrderByDescending(item => item.profile.Pinned)
+            .ThenBy(item => item.index)
+            .Select(item => item.profile)
+            .ToList();
+        _profiles.Clear();
+        _profiles.AddRange(ordered);
+    }
+
+    private void UpdateProfileChrome()
+    {
+        var profile = _shown >= 0 && _shown < _profiles.Count ? _profiles[_shown] : null;
+        if (ProfileBox.SelectedIndex >= 0 && ProfileBox.SelectedIndex < _profiles.Count)
+            profile = _profiles[ProfileBox.SelectedIndex];
+
+        RemoveProfile.IsEnabled = _profiles.Count > 1 && profile is not null && !IsEldritch(profile);
+        AddProfile.IsEnabled = _profiles.Count < MaxProfiles;
+        PinProfile.IsEnabled = profile is not null;
+        PinProfile.ToolTip = profile?.Pinned == true ? "Unpin profile" : "Pin profile";
+        PinProfile.Foreground = profile?.Pinned == true
+            ? (System.Windows.Media.Brush)FindResource("AccentBrush")
+            : (System.Windows.Media.Brush)FindResource("MutedBrush");
+    }
+
+    private static bool IsEldritch(NotesProfileConfig profile) =>
+        string.Equals(profile.Id, EldritchImplicitsNote.Id, StringComparison.Ordinal);
+
+    private void OnEldritchNoteChanged()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(OnEldritchNoteChanged);
+            return;
+        }
+
+        bool viewing = _shown >= 0 && _shown < _profiles.Count && IsEldritch(_profiles[_shown]);
+        string select = CurrentName();
+        if (viewing && _editing)
+        {
+            _editing = false;
+            Editor.Visibility = Visibility.Collapsed;
+            Preview.Visibility = Visibility.Visible;
+            Status.Text = "Preview — double-click to edit. Copy uses plain text.";
+        }
+
+        FillProfiles(string.IsNullOrEmpty(select) ? _notes.ActiveProfileName : select);
+        if (viewing)
+            ShowSelected();
     }
 
     private string CurrentName() =>
@@ -293,6 +402,7 @@ public partial class NotesPage : UserControl
     {
         if (!_webReady)
             return;
+        EldritchNoteStore.Changed -= OnEldritchNoteChanged;
         if (Preview.CoreWebView2 != null)
         {
             Preview.CoreWebView2.NavigationStarting -= OnNoteNavigationStarting;

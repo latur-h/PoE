@@ -223,6 +223,7 @@ namespace PoE.dlls.GameData
                     Limits = StatLimit.ParseGroup(translation.Groups["minmax"].Value, statCount),
                     Negate = negate,
                     Template = template,
+                    Formats = translation.Groups["quantifier"].Value.Trim(),
                 });
                 negate = false;
             }

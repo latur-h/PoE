@@ -38,11 +38,25 @@ namespace PoE.dlls.GameData
             if (!_blocksByStatId.TryGetValue(statId, out List<StatDescriptionBlock>? blocks))
                 return null;
 
-            string? best = TryResolve(blocks, statId, statMin, statMax, modStats, requireSiblingLimits: true);
+            StatTranslation? best = TryResolve(blocks, statId, statMin, statMax, modStats, requireSiblingLimits: true);
+            best ??= TryResolve(blocks, statId, statMin, statMax, modStats, requireSiblingLimits: false);
+            return best?.Template;
+        }
+
+        public StatTranslation? ResolveTranslation(
+            string statId,
+            int statMin,
+            int statMax,
+            IReadOnlyDictionary<string, (int Min, int Max)> modStats)
+        {
+            if (!_blocksByStatId.TryGetValue(statId, out List<StatDescriptionBlock>? blocks))
+                return null;
+
+            StatTranslation? best = TryResolve(blocks, statId, statMin, statMax, modStats, requireSiblingLimits: true);
             return best ?? TryResolve(blocks, statId, statMin, statMax, modStats, requireSiblingLimits: false);
         }
 
-        private static string? TryResolve(
+        private static StatTranslation? TryResolve(
             List<StatDescriptionBlock> blocks,
             string statId,
             int statMin,
@@ -50,7 +64,7 @@ namespace PoE.dlls.GameData
             IReadOnlyDictionary<string, (int Min, int Max)> modStats,
             bool requireSiblingLimits)
         {
-            string? best = null;
+            StatTranslation? best = null;
             foreach (StatDescriptionBlock block in blocks)
             {
                 int statIndex = block.StatIds.FindIndex(id => string.Equals(id, statId, StringComparison.OrdinalIgnoreCase));
@@ -65,8 +79,8 @@ namespace PoE.dlls.GameData
                     if (!ValueRangeMatchesLimit(statMin, statMax, translation.Limits[statIndex]))
                         continue;
 
-                    if (best is null || IsBetterResolvedTemplate(translation.Template, best))
-                        best = translation.Template;
+                    if (best is null || IsBetterResolvedTemplate(translation.Template, best.Template))
+                        best = translation;
                 }
             }
 
@@ -145,6 +159,8 @@ namespace PoE.dlls.GameData
         public bool Negate { get; init; }
 
         public required string Template { get; init; }
+
+        public string Formats { get; init; } = "";
     }
 
     internal sealed class StatLimit

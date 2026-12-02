@@ -61,6 +61,7 @@
 
   <ItemGroup>
     <Content Include="legacy\libs\oo2core.dll" Link="oo2core.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Notes\EldritchImplicits.html" />
   </ItemGroup>
 
   <ItemGroup>

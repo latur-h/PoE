@@ -311,6 +311,10 @@ public static class UserConfigFile
                     match["Markdown"] = profile.Markdown ?? "";
                 }
 
+                match["Id"] = profile.Id ?? "";
+                match["Pinned"] = profile.Pinned;
+                match["SheetVersion"] = profile.SheetVersion ?? "";
+
                 next.Add(match);
             }
 
@@ -615,6 +619,22 @@ public sealed class NotesConfig
 
 public sealed class NotesProfileConfig
 {
+    public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string Markdown { get; set; } = "";
+    public bool Pinned { get; set; }
+    public string SheetVersion { get; set; } = "";
+
+    public string Badge
+    {
+        get
+        {
+            if (!string.Equals(Id, PoE.Notes.EldritchImplicitsNote.Id, StringComparison.Ordinal))
+                return "";
+
+            return string.IsNullOrWhiteSpace(SheetVersion) ? "Eldritch" : "Eldritch " + SheetVersion;
+        }
+    }
+
+    public bool HasBadge => Badge.Length > 0;
 }
