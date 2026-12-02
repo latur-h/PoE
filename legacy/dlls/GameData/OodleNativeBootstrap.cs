@@ -11,11 +11,10 @@ namespace PoE.dlls.GameData
         ];
 
         /// <summary>
-        /// Loads Oodle from the app directory (shipped beside PoE.exe).
-        /// Falls back to the game install folder if the user already has a copy there.
+        /// Loads Oodle from the game install. A copy beside the app is used only when that folder does not have one.
         /// </summary>
         public static string? Resolve(string gameFolder) =>
-            FindInFolder(AppContext.BaseDirectory) ?? FindInFolder(gameFolder);
+            FindInFolder(gameFolder) ?? FindInFolder(AppContext.BaseDirectory);
 
         private static string? FindInFolder(string folder)
         {

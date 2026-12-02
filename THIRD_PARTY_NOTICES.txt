@@ -15,9 +15,8 @@ LibDat2 (LibDat2.dll)
 
 oo2core.dll
   Epic Games Oodle compression library (proprietary)
-  Bundled for decompressing Path of Exile Content.ggpk / bundle files
-  Not open source; redistributed as commonly done by PoE file tools
-  Source of bundled copy: LibGGPK3 release (https://github.com/aianlinb/LibGGPK3)
+  Not included in this repository or in releases
+  Mod extraction loads it from the Path of Exile install folder
 
 
 NuGet dependencies

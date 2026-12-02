@@ -83,7 +83,7 @@ See [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). Notable dependencies:
 - LibDat2 / LibGGPK3 — reading PoE game archives for mod data
 - Microsoft.Extensions.Hosting — DI and app host
 
-Bundled native libraries live under `libs/`.
+LibDat2 is bundled under `legacy/libs/`. Oodle (`oo2core.dll`) is not included; the app loads it from the Path of Exile folder.
 
 ## Project layout
 

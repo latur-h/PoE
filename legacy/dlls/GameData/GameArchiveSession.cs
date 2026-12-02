@@ -203,7 +203,7 @@ namespace PoE.dlls.GameData
                 if (dllPath is null)
                 {
                     throw new DllNotFoundException(
-                        "Could not find an Oodle library (oo2core.dll) in the game folder or bundled with this app.");
+                        "Could not find an Oodle library (oo2core.dll) in the game folder.");
                 }
 
                 _oodleModule = NativeLibrary.Load(dllPath);

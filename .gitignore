@@ -9,6 +9,9 @@
 # Cursor files
 .cursor/
 
+# Epic Oodle ships with Path of Exile. Do not commit or publish it.
+**/oo2core*.dll
+
 # Test project build output (nested under tests/)
 tests/**/[Bb]in/
 tests/**/[Oo]bj/

@@ -60,7 +60,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="legacy\libs\oo2core.dll" Link="oo2core.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="LICENSE">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Always</CopyToPublishDirectory>
+    </Content>
+    <Content Include="THIRD_PARTY_NOTICES.txt">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Always</CopyToPublishDirectory>
+    </Content>
     <EmbeddedResource Include="Notes\EldritchImplicits.html" />
   </ItemGroup>
 
