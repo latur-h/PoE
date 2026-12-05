@@ -9,5 +9,9 @@ namespace PoE.dlls.GameData
         string FormatInsert(ModSuggestionItem item, string searchTerm);
 
         int SuggestionPopupMinWidth { get; }
+
+        bool UsesModCatalog => true;
+
+        int MinimumTermLength => 2;
     }
 }

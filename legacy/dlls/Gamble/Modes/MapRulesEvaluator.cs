@@ -47,16 +47,12 @@ namespace PoE.dlls.Gamble.Modes
             @"(?m)^Corrupted\s*$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        private static readonly Regex CompactStatRuleRegex = new(
-            @"q\d+r\d+ps\d+",
-            RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
+        private static readonly Regex StatSegmentRegex = new(
+            @"(?<type>[^:;]+):(?<number>\d+);?",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        private static readonly Regex MoreStatRuleRegex = new(
-            @".*?:\d+(?>;|$)",
-            RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
-
-        private static readonly Regex ModCountStatRuleRegex = new(
-            @"^(?'kind'mods|affixes):(?'min'\d+);?$",
+        private static readonly Regex HeaderStatLineRegex = new(
+            @"(?m)^(?<label>.+?):\s\+(?<number>\d+)%\s\(augmented\)\s*$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         public static bool IsRare(string itemContent) => RarityRareRegex.IsMatch(itemContent);
@@ -128,41 +124,45 @@ namespace PoE.dlls.Gamble.Modes
 
             foreach (var rule in statRules)
             {
-                string content = rule.Content.Trim();
-                if (ModCountStatRuleRegex.IsMatch(content))
-                {
-                    if (!CheckModCountStat(itemContent, content))
-                        return false;
-
-                    continue;
-                }
-
-                if (CompactStatRuleRegex.IsMatch(rule.Content))
-                {
-                    if (!CheckCompactStats(itemContent, rule.Content))
-                        return false;
-                }
-                else if (MoreStatRuleRegex.IsMatch(rule.Content))
-                {
-                    if (!CheckMoreStats(itemContent, rule.Content))
-                        return false;
-                }
+                if (!CheckStatContent(itemContent, rule.Content.Trim()))
+                    return false;
             }
 
             return true;
         }
 
-        private static bool CheckModCountStat(string itemContent, string ruleContent)
+        private static bool CheckStatContent(string itemContent, string content)
         {
-            Match match = ModCountStatRuleRegex.Match(ruleContent.Trim());
-            if (!match.Success)
-                return true;
+            MatchCollection segments = StatSegmentRegex.Matches(content);
+            if (segments.Count == 0)
+                return false;
 
-            if (!int.TryParse(match.Groups["min"].Value, out int minimum))
-                return true;
+            foreach (Match segment in segments)
+            {
+                string type = segment.Groups["type"].Value.Trim();
+                if (!int.TryParse(segment.Groups["number"].Value, out int minimum))
+                    return false;
 
+                if (string.Equals(type, "mods", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(type, "affixes", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!CheckModCountStat(itemContent, type, minimum))
+                        return false;
+                    continue;
+                }
+
+                int mapValue = ReadHeaderStat(itemContent, type);
+                GamblerLog.Debug($"{type} {mapValue} vs {minimum}");
+                if (mapValue < minimum)
+                    return false;
+            }
+
+            return true;
+        }
+
+        private static bool CheckModCountStat(string itemContent, string kind, int minimum)
+        {
             var modifiers = ParseModifiers(itemContent, logMods: false);
-            string kind = match.Groups["kind"].Value;
             int count = string.Equals(kind, "affixes", StringComparison.OrdinalIgnoreCase)
                 ? CountAffixMods(modifiers)
                 : modifiers.Count;
@@ -171,75 +171,26 @@ namespace PoE.dlls.Gamble.Modes
             return count >= minimum;
         }
 
-        private static bool CheckCompactStats(string itemContent, string ruleContent)
+        private static int ReadHeaderStat(string itemContent, string ruleType)
         {
-            var percent = Regex.Match(
-                ruleContent,
-                @"q(?'quantity'\d+)r(?'rarity'\d+)ps(?'packsize'\d+)",
-                RegexOptions.IgnoreCase | RegexOptions.Singleline);
-
-            if (!percent.Success)
-                return true;
-
-            int requiredQ = int.Parse(percent.Groups["quantity"].Value);
-            int requiredR = int.Parse(percent.Groups["rarity"].Value);
-            int requiredPs = int.Parse(percent.Groups["packsize"].Value);
-
-            Regex quantity = new(@"quantity:\s\+(?'number'\d+)%", RegexOptions.IgnoreCase | RegexOptions.Singleline);
-            Regex rarity = new(@"rarity:\s\+(?'number'\d+)%", RegexOptions.IgnoreCase | RegexOptions.Singleline);
-            Regex packSize = new(@"pack\ssize:\s\+(?'number'\d+)%", RegexOptions.IgnoreCase | RegexOptions.Singleline);
-
-            int mapQuantity = quantity.IsMatch(itemContent)
-                ? int.Parse(quantity.Match(itemContent).Groups["number"].Value)
-                : 0;
-            int mapRarity = rarity.IsMatch(itemContent)
-                ? int.Parse(rarity.Match(itemContent).Groups["number"].Value)
-                : 0;
-            int mapPackSize = packSize.IsMatch(itemContent)
-                ? int.Parse(packSize.Match(itemContent).Groups["number"].Value)
-                : 0;
-
-            GamblerLog.Debug($"Q{mapQuantity}vs{requiredQ};R{mapRarity}vs{requiredR};PS{mapPackSize}vs{requiredPs}");
-
-            return mapQuantity >= requiredQ && mapRarity >= requiredR && mapPackSize >= requiredPs;
-        }
-
-        private static bool CheckMoreStats(string itemContent, string ruleContent)
-        {
-            Regex moreRuleRegex = new(@"(?'type'.*?):(?'number'\d+)(?>;|$)", RegexOptions.IgnoreCase | RegexOptions.Singleline);
-            var moreRuleMatches = moreRuleRegex.Matches(ruleContent);
-            if (moreRuleMatches.Count == 0)
-                return true;
-
-            Regex moreMapRegex = new(
-                @"more\s(?'type'.*?):\s\+(?'number'\d+)%\s\(augmented\)",
-                RegexOptions.IgnoreCase | RegexOptions.Singleline);
-            var moreMapMatches = moreMapRegex.Matches(itemContent).Cast<Match>().ToList();
-
-            int matchCount = 0;
-
-            foreach (Match ruleMatch in moreRuleMatches)
+            int suffix = -1;
+            foreach (Match line in HeaderStatLineRegex.Matches(itemContent))
             {
-                string ruleType = ruleMatch.Groups["type"].Value.Trim();
-                if (!int.TryParse(ruleMatch.Groups["number"].Value, out int ruleMinimum))
+                string label = line.Groups["label"].Value.Trim();
+                if (!int.TryParse(line.Groups["number"].Value, out int number))
                     continue;
 
-                foreach (Match mapMatch in moreMapMatches)
-                {
-                    if (!string.Equals(ruleType, mapMatch.Groups["type"].Value.Trim(), StringComparison.OrdinalIgnoreCase))
-                        continue;
+                if (label.StartsWith("More ", StringComparison.OrdinalIgnoreCase))
+                    label = label["More ".Length..].Trim();
 
-                    if (!int.TryParse(mapMatch.Groups["number"].Value, out int mapValue))
-                        continue;
+                if (string.Equals(label, ruleType, StringComparison.OrdinalIgnoreCase))
+                    return number;
 
-                    GamblerLog.Debug($"{ruleMinimum}vs{mapValue}");
-
-                    if (mapValue >= ruleMinimum)
-                        matchCount++;
-                }
+                if (suffix < 0 && label.EndsWith(" " + ruleType, StringComparison.OrdinalIgnoreCase))
+                    suffix = number;
             }
 
-            return moreRuleMatches.Count == matchCount;
+            return Math.Max(suffix, 0);
         }
 
         private static List<Modifier> ParseModifiers(string itemContent, bool logMods)

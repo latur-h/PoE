@@ -114,6 +114,10 @@ public partial class GamblePage : UserControl
         BulkCard.Visibility = map ? Visibility.Visible : Visibility.Collapsed;
         RoleColumn.Width = chromatic ? new GridLength(0) : new GridLength(140);
         RoleHeader.Visibility = chromatic ? Visibility.Collapsed : Visibility.Visible;
+        ItemTypeColumn.Width = map ? new GridLength(0) : new GridLength(160);
+        ItemTypeHeader.Visibility = map ? Visibility.Collapsed : Visibility.Visible;
+        TierColumn.Width = map ? new GridLength(0) : new GridLength(160);
+        TierHeader.Visibility = map ? Visibility.Collapsed : Visibility.Visible;
         TierHeader.Text = eldritch ? "Influence" : "Tier";
 
         var store = _modifiers.ModeStores != null && _modifiers.ModeStores.TryGetValue(mode.Key, out var found)
@@ -147,9 +151,14 @@ public partial class GamblePage : UserControl
         var roles = eldritch ? EldritchRoles : map ? MapRoles : CraftRoles;
 
         var roleWidth = chromatic ? new GridLength(0) : new GridLength(140);
+        var itemTypeWidth = map ? new GridLength(0) : new GridLength(160);
+        var tierWidth = map ? new GridLength(0) : new GridLength(160);
         RulesList.ItemsSource = rules.Select(rule => new RuleLine(
             roleWidth,
+            itemTypeWidth,
+            tierWidth,
             !chromatic,
+            !map,
             eldritch,
             modeKey,
             roles,
@@ -262,7 +271,11 @@ public partial class GamblePage : UserControl
         }
 
         if (_modeKey is "Map" or "MapT17" or "MapExalt")
+        {
+            if (content.DataContext is RuleLine { Role: "Stat" })
+                return MapStatSuggestionStrategy.Instance;
             return MapModSuggestionStrategy.Instance;
+        }
 
         return ItemModSuggestionStrategy.For(filter);
     }
@@ -609,7 +622,10 @@ public sealed class RuleLine
 
     public RuleLine(
         GridLength roleWidth,
+        GridLength itemTypeWidth,
+        GridLength tierWidth,
         bool showRole,
+        bool showItemType,
         bool eldritch,
         string modeKey,
         IReadOnlyList<string> roleOptions,
@@ -617,7 +633,10 @@ public sealed class RuleLine
         Action changed)
     {
         RoleWidth = roleWidth;
+        ItemTypeWidth = itemTypeWidth;
+        TierWidth = tierWidth;
         ShowRole = showRole;
+        ShowItemType = showItemType;
         _eldritch = eldritch;
         _modeKey = modeKey;
         RoleOptions = roleOptions;
@@ -634,7 +653,7 @@ public sealed class RuleLine
             _ => null,
         };
         _content = source.Content ?? "";
-        ShowTier = !eldritch;
+        ShowTier = showItemType && !eldritch;
         ShowInfluence = eldritch;
         InfluenceOptions = ["Searing Exarch", "Eater of Worlds"];
         _ready = true;
@@ -644,7 +663,13 @@ public sealed class RuleLine
 
     public GridLength RoleWidth { get; }
 
+    public GridLength ItemTypeWidth { get; }
+
+    public GridLength TierWidth { get; }
+
     public bool ShowRole { get; }
+
+    public bool ShowItemType { get; }
 
     public IReadOnlyList<string> RoleOptions { get; }
 

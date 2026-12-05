@@ -13,7 +13,7 @@ public class MapRulesEvaluatorTests
         Savage Journey
         Map (Tier 16)
         --------
-        Item Quantity: +72% (augmented)
+        Atlas Drops: +72% (augmented)
         Item Rarity: +43% (augmented)
         Monster Pack Size: +28% (augmented)
         --------
@@ -55,7 +55,7 @@ public class MapRulesEvaluatorTests
     {
         var rules = new List<Rule>
         {
-            new(RuleRole.Stat, ModifierType.Any, 0, "q99r99ps99"),
+            new(RuleRole.Stat, ModifierType.Any, 0, "Atlas drops:99;"),
         };
 
         var result = MapRulesEvaluator.Evaluate(SixModMapWithAugmentedStats, rules, logMods: false);
@@ -71,7 +71,7 @@ public class MapRulesEvaluatorTests
     {
         var rules = new List<Rule>
         {
-            new(RuleRole.None, ModifierType.Any, 0, "q99r99ps99"),
+            new(RuleRole.None, ModifierType.Any, 0, "Atlas drops:99;"),
         };
 
         var result = MapRulesEvaluator.Evaluate(SixModMapWithAugmentedStats, rules, logMods: false);
@@ -176,5 +176,56 @@ public class MapRulesEvaluatorTests
 
         Assert.True(result.IsMap);
         Assert.True(result.IsCorrupted);
+    }
+
+    [Fact]
+    public void Evaluate_matches_header_stats_as_separate_segments()
+    {
+        const string map = """
+            Item Class: Maps
+            Rarity: Rare
+            Profane Solitude
+            Map (Tier 16)
+            --------
+            Atlas Drops: +58% (augmented)
+            Item Rarity: +81% (augmented)
+            Monster Pack Size: +22% (augmented)
+            More Threads: +35% (augmented)
+            --------
+            Item Level: 84
+            --------
+            Monster Level: 83
+            --------
+            { Implicit Modifier }
+            Area is Influenced by the Originator's Memories — Unscalable Value
+            --------
+            { Prefix Modifier "Enthralled" (Tier: 1) }
+            Unique Bosses are Possessed
+            { Prefix Modifier "Shocking" — Damage, Physical, Elemental, Lightning }
+            Monsters deal 100(90-110)% extra Physical Damage as Lightning
+            { Prefix Modifier "Fecund" — Life }
+            46(40-49)% more Monster Life
+            { Suffix Modifier "of Miring" (Tier: 1) }
+            Players have 29(30-25)% less Defences
+            --------
+            Travel to a Map of this tier or lower by using this in a personal Map Device. Maps can only be used once.
+            """;
+
+        var passed = MapRulesEvaluator.Evaluate(
+            map,
+            [new(RuleRole.Stat, ModifierType.Any, 0, "Atlas drops:58;Rarity:81;Pack size:22;Threads:35;")],
+            logMods: false);
+        var rarityOnly = MapRulesEvaluator.Evaluate(
+            map,
+            [new(RuleRole.Stat, ModifierType.Any, 0, "Rarity:80;")],
+            logMods: false);
+        var threadsTooHigh = MapRulesEvaluator.Evaluate(
+            map,
+            [new(RuleRole.Stat, ModifierType.Any, 0, "Atlas drops:58;Threads:36;")],
+            logMods: false);
+
+        Assert.True(passed.RulesPassed);
+        Assert.True(rarityOnly.RulesPassed);
+        Assert.Equal(MapRuleFailure.Stats, threadsTooHigh.Failure);
     }
 }

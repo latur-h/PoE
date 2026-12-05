@@ -68,7 +68,7 @@ namespace PoE.dlls.Notes.UI
                 "`inline code`\r\n\r\n" +
                 "Code block:\r\n" +
                 "```\r\n" +
-                "q80r60ps25\r\n" +
+                "Atlas drops:80;Rarity:60;Pack size:25;\r\n" +
                 "```\r\n\r\n" +
                 "Blockquote:\r\n" +
                 "> Remember to re-register empty slots after moving the grid.");
@@ -77,7 +77,7 @@ namespace PoE.dlls.Notes.UI
                 "Paste this into a profile to try the features:\r\n\r\n" +
                 "# Atlas notes\r\n\r\n" +
                 "## Map goals\r\n" +
-                "- **Quantity** and **Rarity** on rare maps\r\n" +
+                "- **Atlas drops** and **Rarity** on rare maps\r\n" +
                 "- Avoid `reflect` and `cannot regenerate`\r\n\r\n" +
                 "## Trade whisper\r\n" +
                 "[[copy] /w PlayerName Hi, I'd like to buy your Item Name listed for 10 chaos in Standard]]\r\n\r\n" +

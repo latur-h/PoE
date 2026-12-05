@@ -27,21 +27,18 @@ namespace PoE.dlls.Gamble.UI
             "  Adds >=5 to >=15 Physical Damage\r\n" +
             "  <= -9% to all maximum Resistances");
 
-        private static GambleModeHelpSection MoreStatRulesSection() => Section("More stat matching (format B)",
-            "Use when the map header has lines like:\r\n" +
-            "More Currency: +47% (augmented)\r\n\r\n" +
-            "Rule Content — semicolon segments, short label + minimum only:\r\n" +
-            "Label:minimum;\r\n\r\n" +
-            "• Write the label after the word More on the map — do not prefix More in the rule.\r\n" +
-            "  Currency:40;  →  checks More Currency: +NN% (augmented)\r\n" +
-            "  Maps:35;      →  checks More Maps: +NN% (augmented)\r\n" +
-            "  Scarabs:30;   →  checks More Scarabs: +NN% (augmented)\r\n\r\n" +
-            "• Comparison: map % must be greater than or equal to your minimum (47 passes for Currency:40).\r\n" +
-            "• Every segment in the row must pass. Multiple Stat rows must all pass.\r\n\r\n" +
-            "Does not match:\r\n" +
-            "• More Currency:40 in the rule (wrong — use Currency:40)\r\n" +
-            "• Plain Item Quantity: +87% without More (use format A: q80r60ps25)\r\n" +
-            "• Mod lines such as 44% more Monster Life in prefix/suffix blocks");
+        private static GambleModeHelpSection MoreStatRulesSection() => Section("Stat lines",
+            "Each stat is its own Label:minimum; segment. Stack them in one row:\r\n" +
+            "Atlas drops:58;Rarity:80;Pack size:20;Threads:30;\r\n\r\n" +
+            "• Atlas drops:58;  →  Atlas Drops: +NN% (augmented)\r\n" +
+            "• Rarity:80;        →  Item Rarity: +NN% (augmented)\r\n" +
+            "• Pack size:20;     →  Monster Pack Size: +NN% (augmented)\r\n" +
+            "• Threads:30;       →  More Threads: +NN% (augmented)\r\n" +
+            "• Currency:40;      →  More Currency: +NN% (augmented)\r\n" +
+            "• Maps:35;          →  More Maps: +NN% (augmented)\r\n\r\n" +
+            "Do not write the word More in the rule. The map % must be at least your minimum. A missing line counts as 0.\r\n" +
+            "mods:6; and affixes:8; count modifier blocks and can sit in the same row.\r\n" +
+            "Mod lines such as 44% more Monster Life are not these header stats.");
 
         private static GambleModeHelpSection OrbsTabCoordinatesSection(string modeUses) => Section("Coordinates",
             "Orbs tab — shared stash positions for all gamble modes.\r\n\r\n" +
@@ -187,9 +184,6 @@ namespace PoE.dlls.Gamble.UI
                 "• Exclude — if any mod name matches, roll is rejected\r\n" +
                 "• None — row inactive\r\n\r\n" +
                 "Type and Tier columns are ignored for map mod rules."),
-            Section("Stat format A (compact)",
-                "q80r60ps25 — minimum Item Quantity %, Item Rarity %, and Monster Pack Size % from lines like Item Quantity: +87% (augmented).\r\n" +
-                "Missing lines count as 0. Separate stat rows allowed; all must pass."),
             MoreStatRulesSection(),
             Section("Exclude (main workflow)",
                 "Content is regex on mod names (e.g. Splitting, of Toughness).\r\n" +
@@ -221,8 +215,6 @@ namespace PoE.dlls.Gamble.UI
             OrbsTabCoordinatesSection("Default item, Chaos orb, Vaal orb (optional corrupt)"),
             Section("Mod rules",
                 "Same as Map mode: Exclude on mod names, optional Include, Stat rows for thresholds. Type and Tier are ignored."),
-            Section("Stat format A (compact)",
-                "q80r60ps25 — same quantity / rarity / pack size minimums as Map mode."),
             MoreStatRulesSection(),
             Section("Success",
                 "All stat rules pass, mod include/exclude logic passes, and the map has modifier blocks present."),
@@ -249,8 +241,6 @@ namespace PoE.dlls.Gamble.UI
             OrbsTabCoordinatesSection("Default item, Alchemy orb, Scouring orb, Exalt orb, Vaal orb (optional corrupt)"),
             Section("Rules",
                 "Same as Map mode: Stat rows, Exclude, optional Include. Type and Tier are ignored for map mod rows."),
-            Section("Stat format A (compact)",
-                "q80r60ps25 — minimum Item Quantity / Rarity / Pack Size from normal map stat lines."),
             MoreStatRulesSection(),
             Section("Success",
                 "Map is rare, has exactly 6 mods, stats pass, no exclude hit, and include logic passes (if used)."),

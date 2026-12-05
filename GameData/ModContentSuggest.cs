@@ -10,7 +10,6 @@ namespace PoE.GameData;
 
 public static class ModContentSuggest
 {
-    private const int MinSearchLength = 2;
     private const int PageSize = 50;
 
     public static void Attach(TextBox box, Func<IModSuggestionStrategy> strategy)
@@ -135,14 +134,14 @@ public static class ModContentSuggest
 
         private async Task SearchAsync()
         {
+            var strategy = _strategy();
             var phrase = ActivePhrase(_box.Text, _box.CaretIndex).Trim();
-            if (phrase.Length < MinSearchLength || !GameDataSession.Suggestions.IsReady)
+            if (phrase.Length < strategy.MinimumTermLength || (strategy.UsesModCatalog && !GameDataSession.Suggestions.IsReady))
             {
                 Hide();
                 return;
             }
 
-            var strategy = _strategy();
             var generation = ++_generation;
             List<ModSuggestionItem> items;
             try
