@@ -258,8 +258,8 @@ namespace PoE.dlls.Gamble.Modes
 
         private static bool RulesMatch(List<Rule> slotRules, Modifier mod)
         {
-            var required = slotRules.Where(r => r.Priority >= 1 || r.Priority == 0).ToList();
-            var optional = slotRules.Where(r => r.Priority > 0 && r.Priority < 1).ToList();
+            var required = slotRules.Where(r => r.Role == RuleRole.Required).ToList();
+            var optional = slotRules.Where(r => r.Role == RuleRole.Optional).ToList();
 
             int requiredCount = 0;
             int optionalCount = 0;

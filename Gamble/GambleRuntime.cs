@@ -276,7 +276,7 @@ public sealed class GambleRuntime : IDisposable
             .Where(rule => !string.IsNullOrWhiteSpace(rule.Content))
             .Take(GambleModeLayout.MaxRules)
             .Select(rule => new Rule(
-                rule.Priority,
+                rule.Role,
                 Enum.IsDefined(typeof(ModifierType), rule.ModifierType) ? (ModifierType)rule.ModifierType : ModifierType.Any,
                 rule.Tier,
                 rule.Content,

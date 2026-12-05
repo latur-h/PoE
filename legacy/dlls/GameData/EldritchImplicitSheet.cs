@@ -35,6 +35,11 @@ namespace PoE.dlls.GameData
             "Attack", "Spell", "Ignite", "Freeze", "Shock", "Bleed", "Poison",
         ];
 
+        private static readonly string[] TierNames =
+        [
+            "Lesser", "Greater", "Grand", "Exceptional", "Exquisite", "Perfect",
+        ];
+
         public static string Render(
             LibDat2DatTable mods,
             LibDat2DatTable tags,
@@ -75,6 +80,10 @@ namespace PoE.dlls.GameData
                 if (values.Count == 0)
                     continue;
 
+                int tier = TierOf(mods.GetString(row, "Id"));
+                if (tier == 0)
+                    continue;
+
                 foreach ((string tag, int weight) in ReadSlotWeights(mods, tagIds, row))
                 {
                     var key = new GroupKey(influence, tag, FamilyKey(mods, row), values[0].Template);
@@ -84,7 +93,7 @@ namespace PoE.dlls.GameData
                         groups[key] = group;
                     }
 
-                    group.Add(band, weight, CellText(values));
+                    group.Add(band, tier, weight, CellText(values));
                 }
             }
 
@@ -130,9 +139,9 @@ namespace PoE.dlls.GameData
             List<SheetRow> rows,
             int totalWeight)
         {
-            int always = rows.Count == 0 ? 1 : rows.Max(row => Math.Max(1, row.Always.Count));
-            int unique = rows.Count == 0 ? 1 : rows.Max(row => Math.Max(1, row.Unique.Count));
-            int pinnacle = rows.Count == 0 ? 1 : rows.Max(row => Math.Max(1, row.Pinnacle.Count));
+            int always = TierNames.Length;
+            int unique = TierNames.Length;
+            int pinnacle = TierNames.Length;
             string sheetClass = influence.ClassName + "-" + slot.ClassName;
 
             html.Append("<div class=\"sheet ");
@@ -146,12 +155,17 @@ namespace PoE.dlls.GameData
             AppendBandHeader(html, "al", "Always", always);
             AppendBandHeader(html, "un", "Unique", unique);
             AppendBandHeader(html, "pi", "Pinnacle", pinnacle);
+            html.Append("</tr><tr><th></th><th></th><th></th><th class=\"var\"></th>");
+            AppendTierNames(html, "al");
+            AppendTierNames(html, "un");
+            AppendTierNames(html, "pi");
             html.Append("</tr>");
 
             foreach (SheetRow row in rows)
             {
-                html.Append(row.Weight <= 0 ? "<tr class=\"dead\">" : "<tr>");
-                html.Append("<td class=\"cat\">");
+                html.Append(row.Weight <= 0 ? "<tr class=\"dead\" data-row=\"" : "<tr data-row=\"");
+                html.Append(WebUtility.HtmlEncode(row.Category + "\u001f" + row.Variant));
+                html.Append("\"><td class=\"cat\">");
                 html.Append(WebUtility.HtmlEncode(row.Category));
                 html.Append("</td><td>");
                 html.Append(totalWeight <= 0 || row.PoolWeight <= 0
@@ -169,6 +183,30 @@ namespace PoE.dlls.GameData
             }
 
             html.Append("</table></div>");
+        }
+
+        private static void AppendTierNames(StringBuilder html, string color)
+        {
+            foreach (string name in TierNames)
+            {
+                html.Append("<th class=\"");
+                html.Append(color);
+                html.Append(" tier\">");
+                html.Append(name);
+                html.Append("</th>");
+            }
+        }
+
+        private static int TierOf(string? id)
+        {
+            if (string.IsNullOrEmpty(id))
+                return 0;
+
+            Match match = Regex.Match(id, @"(\d+)$");
+            if (!match.Success || !int.TryParse(match.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int tier))
+                return 0;
+
+            return tier >= 1 && tier <= TierNames.Length ? tier : 0;
         }
 
         private static void AppendBandHeader(StringBuilder html, string color, string label, int count)
@@ -498,6 +536,7 @@ namespace PoE.dlls.GameData
             table.tiers th, table.tiers td { text-align:right; padding:2px 6px; }
             table.tiers .cat, table.tiers .var { text-align:left; }
             table.tiers .grp { text-align:center; }
+            table.tiers th.tier { font-size:10px; font-weight:600; }
             table.tiers .al { color:#9aaa4a; }
             table.tiers .un { color:#d4b24c; }
             table.tiers .pi { color:#e15a52; }
@@ -517,43 +556,53 @@ namespace PoE.dlls.GameData
 
         private sealed class GroupBuilder(string category)
         {
-            private readonly List<(int Sort, int Weight, string Cell)> _always = [];
-            private readonly List<(int Sort, int Weight, string Cell)> _unique = [];
-            private readonly List<(int Sort, int Weight, string Cell)> _pinnacle = [];
+            private readonly string[] _always = Blank();
+            private readonly string[] _unique = Blank();
+            private readonly string[] _pinnacle = Blank();
+            private readonly int[] _weights = new int[TierNames.Length];
+            private readonly bool[] _weightSet = new bool[TierNames.Length];
 
-            public void Add(Band band, int weight, string cell)
+            public void Add(Band band, int tier, int weight, string cell)
             {
+                if (tier < 1 || tier > TierNames.Length)
+                    return;
+
+                int index = tier - 1;
                 var target = band switch
                 {
                     Band.Unique => _unique,
                     Band.Pinnacle => _pinnacle,
                     _ => _always,
                 };
-                target.Add((target.Count, weight, cell));
+                target[index] = cell;
+                if (!_weightSet[index] || weight > _weights[index])
+                {
+                    _weights[index] = weight;
+                    _weightSet[index] = true;
+                }
             }
 
             public SheetRow ToRow()
             {
-                List<string> always = Ordered(_always);
-                List<string> unique = Ordered(_unique);
-                List<string> pinnacle = Ordered(_pinnacle);
-                int weight = _always.Count > 0 ? _always.Max(item => item.Weight)
-                    : _unique.Count > 0 ? _unique.Max(item => item.Weight)
-                    : _pinnacle.Count > 0 ? _pinnacle.Max(item => item.Weight)
-                    : 0;
+                int weight = 0;
+                for (int i = 0; i < _weights.Length; i++)
+                {
+                    if (_weightSet[i] && _weights[i] > weight)
+                        weight = _weights[i];
+                }
+
                 return new SheetRow
                 {
                     Category = category,
                     Weight = weight,
                     PoolWeight = weight,
-                    Always = always,
-                    Unique = unique,
-                    Pinnacle = pinnacle,
+                    Always = [.. _always],
+                    Unique = [.. _unique],
+                    Pinnacle = [.. _pinnacle],
                 };
             }
 
-            private static List<string> Ordered(List<(int Sort, int Weight, string Cell)> tiers) =>
-                tiers.OrderBy(item => item.Sort).Select(item => item.Cell).ToList();
+            private static string[] Blank() => Enumerable.Repeat("", TierNames.Length).ToArray();
         }
 
         private sealed class SheetRow

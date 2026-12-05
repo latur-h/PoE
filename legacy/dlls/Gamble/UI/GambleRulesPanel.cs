@@ -478,8 +478,7 @@ namespace PoE.dlls.Gamble.UI
                 };
                 _role.SelectedIndexChanged += (_, _) =>
                 {
-                    RuleRole role = GetSelectedRole();
-                    _rule.Priority = RuleRoleMapper.ToPriority(_modeType, role);
+                    _rule.Role = GetSelectedRole();
                     Changed?.Invoke(this, EventArgs.Empty);
                 };
 
@@ -599,7 +598,7 @@ namespace PoE.dlls.Gamble.UI
                     }
                 }
 
-                SelectRole(RuleRoleMapper.FromPriority(type, _rule.Priority, _rule.Content));
+                SelectRole(_rule.Role);
             }
 
             private bool RoleListAlreadyShown(IReadOnlyList<RuleRole> roles)
@@ -655,16 +654,13 @@ namespace PoE.dlls.Gamble.UI
 
             public GambleRuleRow ToRule()
             {
-                GambleType type = _modeType;
-                decimal priority = RuleRoleMapper.ToPriority(type, GetSelectedRole());
-
                 int tier = _rule.Tier;
                 if (int.TryParse(_tier._textBox.Text, out int parsedTier) && parsedTier > 0 && parsedTier < 10)
                     tier = parsedTier;
 
                 return new GambleRuleRow
                 {
-                    Priority = priority,
+                    Role = GetSelectedRole(),
                     ModifierType = ModifierType.Any,
                     ItemTypeFilter = ModSpawnTagFilter.Normalize(_typeFilter._textBox.Text) ?? string.Empty,
                     Tier = tier,

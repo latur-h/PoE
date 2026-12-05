@@ -1,4 +1,5 @@
-﻿using PoE.dlls.Gamble.Modifiers;
+﻿using PoE.dlls.Gamble;
+using PoE.dlls.Gamble.Modifiers;
 using PoE.dlls.InteropServices;
 using System;
 using System.Collections.Generic;
@@ -14,14 +15,14 @@ namespace PoE.dlls.Settings.Mods
         public Coordinates Base { get; set; }
         public Coordinates Second { get; set; }
 
-        public decimal Priority1 { get; set; }
-        public decimal Priority2 { get; set; }
-        public decimal Priority3 { get; set; }
-        public decimal Priority4 { get; set; }
-        public decimal Priority5 { get; set; }
-        public decimal Priority6 { get; set; }
-        public decimal Priority7 { get; set; }
-        public decimal Priority8 { get; set; }
+        public RuleRole Role1 { get; set; }
+        public RuleRole Role2 { get; set; }
+        public RuleRole Role3 { get; set; }
+        public RuleRole Role4 { get; set; }
+        public RuleRole Role5 { get; set; }
+        public RuleRole Role6 { get; set; }
+        public RuleRole Role7 { get; set; }
+        public RuleRole Role8 { get; set; }
 
         public ModifierType modifierType1 { get; set; }
         public ModifierType modifierType2 { get; set; }

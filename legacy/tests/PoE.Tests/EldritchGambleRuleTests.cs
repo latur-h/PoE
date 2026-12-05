@@ -44,7 +44,7 @@ namespace PoE.Tests
                 m => m.Type == ModifierType.Implicit && m.Content.Contains("Projectiles Pierce"));
 
             var eaterRule = new Rule(
-                1,
+                RuleRole.Required,
                 ModifierType.Any,
                 99,
                 "Projectiles Pierce an additional Target",

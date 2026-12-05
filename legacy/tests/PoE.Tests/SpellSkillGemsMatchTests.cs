@@ -9,7 +9,7 @@ namespace PoE.Tests
     public class SpellSkillGemsMatchTests
     {
         private const string RuleContent = "# to Level of all Spell Skill Gems";
-        private static readonly Rule Rule = new(1, ModifierType.Any, 99, RuleContent);
+        private static readonly Rule Rule = new(RuleRole.Required, ModifierType.Any, 99, RuleContent);
 
         private static string LoadTextFixture()
         {

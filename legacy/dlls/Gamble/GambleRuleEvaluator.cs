@@ -20,7 +20,7 @@ namespace PoE.dlls.Gamble
             bool matchNameToo = true)
         {
             List<Rule> exclude = rules
-                .Where(r => r.Priority <= -1 && !string.IsNullOrEmpty(r.Content))
+                .Where(r => r.Role == RuleRole.Exclude && !string.IsNullOrEmpty(r.Content))
                 .ToList();
             if (exclude.Count == 0)
                 return false;
@@ -48,11 +48,11 @@ namespace PoE.dlls.Gamble
             if (IsExcludedByRules(modifiers, rules, matchNameToo))
                 return false;
 
-            var required = rules.Where(r => r.Priority >= 1).ToList();
-            var optional = rules.Where(r => r.Priority > 0 && r.Priority < 1).ToList();
+            var required = rules.Where(r => r.Role == RuleRole.Required).ToList();
+            var optional = rules.Where(r => r.Role == RuleRole.Optional).ToList();
 
             if (required.Count == 0 && optional.Count == 0)
-                return !HasIgnoredPriorityZeroRules(rules);
+                return true;
 
             int requiredCount = 0;
             int optionalCount = 0;
@@ -95,8 +95,8 @@ namespace PoE.dlls.Gamble
             if (IsExcludedByRules(modifiers, rules))
                 return AltAugResponse.Alt;
 
-            var required = rules.Where(r => r.Priority >= 1).ToList();
-            var optional = rules.Where(r => r.Priority > 0 && r.Priority < 1).ToList();
+            var required = rules.Where(r => r.Role == RuleRole.Required).ToList();
+            var optional = rules.Where(r => r.Role == RuleRole.Optional).ToList();
 
             int requiredCount = 0;
             int optionalCount = 0;
@@ -125,12 +125,7 @@ namespace PoE.dlls.Gamble
             }
 
             if (required.Count == 0 && optional.Count == 0)
-            {
-                if (HasIgnoredPriorityZeroRules(rules))
-                    return modsCount == 1 ? AltAugResponse.Aug : AltAugResponse.Alt;
-
                 return AltAugResponse.Success;
-            }
 
             if (required.Count <= requiredCount)
             {
@@ -142,9 +137,6 @@ namespace PoE.dlls.Gamble
 
             return modsCount == 1 ? AltAugResponse.Aug : AltAugResponse.Alt;
         }
-
-        private static bool HasIgnoredPriorityZeroRules(IReadOnlyList<Rule> rules) =>
-            rules.Any(r => !string.IsNullOrEmpty(r.Content) && r.Priority == 0);
 
         public static List<Modifier> ParseModifiers(string itemContent, bool logImplicitMods = true, bool logParse = true)
         {

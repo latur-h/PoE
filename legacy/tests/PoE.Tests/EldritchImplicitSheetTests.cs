@@ -48,6 +48,31 @@ public class EldritchImplicitSheetTests
         Assert.Contains("taken as (Variant)", html);
         Assert.Contains("Avoid being (Variant)", html);
         Assert.Contains("Fire/Cold/Lightning", html);
+        Assert.Contains(">Lesser<", html);
+        Assert.Contains(">Greater<", html);
+        Assert.Contains(">Perfect<", html);
         Assert.DoesNotContain("taken as Fire Damage", html);
+    }
+
+    [Fact]
+    public void Diff_marks_a_changed_cell_and_a_removed_row()
+    {
+        const string selected = """
+            <style></style><div class="sheet eater-helm"><table class="tiers"><tr><th>Category</th></tr>
+            <tr data-row="Life&#x1f;"><td class="cat">Life</td><td>1%</td><td>500</td><td class="var"></td><td class="al">10</td></tr>
+            </table></div>
+            """;
+        const string previous = """
+            <div class="sheet eater-helm"><table class="tiers"><tr><th>Category</th></tr>
+            <tr data-row="Life&#x1f;"><td class="cat">Life</td><td>1%</td><td>500</td><td class="var"></td><td class="al">8</td></tr>
+            <tr data-row="Mana&#x1f;"><td class="cat">Mana</td><td>1%</td><td>500</td><td class="var"></td><td class="al">4</td></tr>
+            </table></div>
+            """;
+
+        string diff = EldritchSheetDiff.Build(selected, previous);
+
+        Assert.Contains("class=\"al chg\"", diff);
+        Assert.Contains("class=\"gone\"", diff);
+        Assert.Contains(">Mana<", diff);
     }
 }

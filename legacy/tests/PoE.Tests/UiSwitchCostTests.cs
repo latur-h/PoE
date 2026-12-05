@@ -222,7 +222,7 @@ namespace PoE.Tests
             {
                 preset.Rules.Add(new GambleRuleRow
                 {
-                    Priority = 1,
+                    Role = RuleRole.Required,
                     Tier = 1,
                     ItemTypeFilter = "Claw",
                     Content = $"added life {i}",

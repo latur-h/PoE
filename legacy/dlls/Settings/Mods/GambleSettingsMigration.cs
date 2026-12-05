@@ -117,28 +117,27 @@ namespace PoE.dlls.Settings.Mods
                     Rules = ExtractRules(legacy)
                 }
             ];
-            NormalizePresetRulePriorities(type, store);
         }
 
         private static List<GambleRuleRow> ExtractRules(IUIMods legacy)
         {
             var rows = new List<GambleRuleRow>();
 
-            AddIfPresent(rows, legacy.Priority1, legacy.modifierType1, legacy.Tier1, legacy.Content1);
-            AddIfPresent(rows, legacy.Priority2, legacy.modifierType2, legacy.Tier2, legacy.Content2);
-            AddIfPresent(rows, legacy.Priority3, legacy.modifierType3, legacy.Tier3, legacy.Content3);
-            AddIfPresent(rows, legacy.Priority4, legacy.modifierType4, legacy.Tier4, legacy.Content4);
-            AddIfPresent(rows, legacy.Priority5, legacy.modifierType5, legacy.Tier5, legacy.Content5);
-            AddIfPresent(rows, legacy.Priority6, legacy.modifierType6, legacy.Tier6, legacy.Content6);
-            AddIfPresent(rows, legacy.Priority7, legacy.modifierType7, legacy.Tier7, legacy.Content7);
-            AddIfPresent(rows, legacy.Priority8, legacy.modifierType8, legacy.Tier8, legacy.Content8);
+            AddIfPresent(rows, legacy.Role1, legacy.modifierType1, legacy.Tier1, legacy.Content1);
+            AddIfPresent(rows, legacy.Role2, legacy.modifierType2, legacy.Tier2, legacy.Content2);
+            AddIfPresent(rows, legacy.Role3, legacy.modifierType3, legacy.Tier3, legacy.Content3);
+            AddIfPresent(rows, legacy.Role4, legacy.modifierType4, legacy.Tier4, legacy.Content4);
+            AddIfPresent(rows, legacy.Role5, legacy.modifierType5, legacy.Tier5, legacy.Content5);
+            AddIfPresent(rows, legacy.Role6, legacy.modifierType6, legacy.Tier6, legacy.Content6);
+            AddIfPresent(rows, legacy.Role7, legacy.modifierType7, legacy.Tier7, legacy.Content7);
+            AddIfPresent(rows, legacy.Role8, legacy.modifierType8, legacy.Tier8, legacy.Content8);
 
             return rows;
         }
 
         private static void AddIfPresent(
             List<GambleRuleRow> rows,
-            decimal priority,
+            RuleRole role,
             Gamble.Modifiers.ModifierType type,
             int tier,
             string content)
@@ -148,7 +147,7 @@ namespace PoE.dlls.Settings.Mods
 
             rows.Add(new GambleRuleRow
             {
-                Priority = RuleRoleMapper.NormalizePriority(priority),
+                Role = role,
                 ModifierType = type,
                 Tier = tier,
                 Content = content
@@ -173,19 +172,6 @@ namespace PoE.dlls.Settings.Mods
 
                 var store = stores[type];
                 GamblePresetHelper.NormalizeModeStore(store);
-                NormalizePresetRulePriorities(type, store);
-            }
-        }
-
-        private static void NormalizePresetRulePriorities(GambleType type, GambleModeStore store)
-        {
-            foreach (GamblePreset preset in store.Presets)
-            {
-                foreach (GambleRuleRow rule in preset.Rules)
-                {
-                    RuleRole role = RuleRoleMapper.FromPriority(type, rule.Priority, rule.Content);
-                    rule.Priority = RuleRoleMapper.ToPriority(type, role);
-                }
             }
         }
     }

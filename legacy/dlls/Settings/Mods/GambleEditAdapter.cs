@@ -47,14 +47,14 @@ namespace PoE.dlls.Settings.Mods
                 _modifiers.Orbs.Set(type.Value, value);
         }
 
-        public decimal Priority1 { get => Read(0).Priority; set => Write(0).Priority = value; }
-        public decimal Priority2 { get => Read(1).Priority; set => Write(1).Priority = value; }
-        public decimal Priority3 { get => Read(2).Priority; set => Write(2).Priority = value; }
-        public decimal Priority4 { get => Read(3).Priority; set => Write(3).Priority = value; }
-        public decimal Priority5 { get => Read(4).Priority; set => Write(4).Priority = value; }
-        public decimal Priority6 { get => Read(5).Priority; set => Write(5).Priority = value; }
-        public decimal Priority7 { get => Read(6).Priority; set => Write(6).Priority = value; }
-        public decimal Priority8 { get => Read(7).Priority; set => Write(7).Priority = value; }
+        public RuleRole Role1 { get => Read(0).Role; set => Write(0).Role = value; }
+        public RuleRole Role2 { get => Read(1).Role; set => Write(1).Role = value; }
+        public RuleRole Role3 { get => Read(2).Role; set => Write(2).Role = value; }
+        public RuleRole Role4 { get => Read(3).Role; set => Write(3).Role = value; }
+        public RuleRole Role5 { get => Read(4).Role; set => Write(4).Role = value; }
+        public RuleRole Role6 { get => Read(5).Role; set => Write(5).Role = value; }
+        public RuleRole Role7 { get => Read(6).Role; set => Write(6).Role = value; }
+        public RuleRole Role8 { get => Read(7).Role; set => Write(7).Role = value; }
 
         public ModifierType modifierType1 { get => Read(0).ModifierType; set => Write(0).ModifierType = value; }
         public ModifierType modifierType2 { get => Read(1).ModifierType; set => Write(1).ModifierType = value; }

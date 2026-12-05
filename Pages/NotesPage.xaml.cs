@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Web.WebView2.Core;
 using PoE.Config;
+using PoE.dlls.GameData;
 using PoE.Notes;
 
 namespace PoE.Pages;
@@ -21,6 +22,9 @@ public partial class NotesPage : UserControl
     private bool _previewPainted;
     private bool _noteNavigationStarted;
     private string _markdown = "";
+    private string _sheetVersion = "";
+    private string _compareVersion = "";
+    private bool _compareTouched;
 
     public NotesPage(UserConfig config)
     {
@@ -35,8 +39,12 @@ public partial class NotesPage : UserControl
         }
 
         var addedEldritch = EnsureEldritchNote();
+        NotesProfileConfig? eldritch = _profiles.FirstOrDefault(IsEldritch);
+        int sheetsBefore = eldritch?.Sheets?.Count ?? 0;
+        if (eldritch != null)
+            EldritchNoteStore.Normalize(eldritch);
         ApplyPinOrder();
-        if (addedEldritch)
+        if (addedEldritch || (eldritch != null && eldritch.Sheets.Count != sheetsBefore))
             UserConfigFile.UpdateNotesProfiles(_notes.ActiveProfileName, _profiles);
 
         EldritchNoteStore.Changed += OnEldritchNoteChanged;
@@ -241,7 +249,15 @@ public partial class NotesPage : UserControl
     private void ShowSelected()
     {
         _shown = ProfileBox.SelectedIndex;
-        _markdown = _shown >= 0 && _shown < _profiles.Count ? _profiles[_shown].Markdown ?? "" : "";
+        NotesProfileConfig? profile = _shown >= 0 && _shown < _profiles.Count ? _profiles[_shown] : null;
+        if (profile != null && IsEldritch(profile))
+            BindEldritch(profile);
+        else
+        {
+            SetEldritchChrome(false);
+            _markdown = profile?.Markdown ?? "";
+        }
+
         UpdateProfileChrome();
         if (_editing)
         {
@@ -250,6 +266,96 @@ public partial class NotesPage : UserControl
         }
 
         ShowDocument();
+    }
+
+    private void BindEldritch(NotesProfileConfig profile)
+    {
+        EldritchNoteStore.Normalize(profile);
+        SetEldritchChrome(true);
+        IReadOnlyList<string> versions = EldritchNoteStore.VersionsDescending(profile);
+        if (string.IsNullOrEmpty(_sheetVersion) || !versions.Contains(_sheetVersion))
+        {
+            _sheetVersion = versions.FirstOrDefault() ?? "";
+            _compareTouched = false;
+        }
+
+        if (!_compareTouched)
+        {
+            int index = versions.ToList().IndexOf(_sheetVersion);
+            _compareVersion = index >= 0 && index + 1 < versions.Count ? versions[index + 1] : "";
+        }
+        else if (!string.IsNullOrEmpty(_compareVersion)
+            && !string.Equals(_compareVersion, _sheetVersion, StringComparison.Ordinal)
+            && !versions.Contains(_compareVersion))
+        {
+            _compareVersion = "";
+        }
+
+        _filling = true;
+        VersionBox.Items.Clear();
+        foreach (string version in versions)
+            VersionBox.Items.Add(new SheetChoice(version));
+        VersionBox.SelectedItem = new SheetChoice(_sheetVersion);
+        CompareBox.Items.Clear();
+        CompareBox.Items.Add(new SheetChoice(null));
+        foreach (string version in versions)
+        {
+            if (!string.Equals(version, _sheetVersion, StringComparison.Ordinal))
+                CompareBox.Items.Add(new SheetChoice(version));
+        }
+
+        CompareBox.SelectedItem = new SheetChoice(string.IsNullOrEmpty(_compareVersion) ? null : _compareVersion);
+        _filling = false;
+        _markdown = EldritchBody(profile);
+        if (!_editing)
+        {
+            Status.Text = string.IsNullOrEmpty(_compareVersion)
+                ? "Preview — double-click to edit. Copy uses plain text."
+                : $"Comparing {EldritchNoteStore.Display(_sheetVersion)} with {EldritchNoteStore.Display(_compareVersion)}. Struck lines are not in {EldritchNoteStore.Display(_sheetVersion)}.";
+        }
+    }
+
+    private string EldritchBody(NotesProfileConfig profile)
+    {
+        string selected = EldritchNoteStore.MarkdownFor(profile, _sheetVersion);
+        if (string.IsNullOrEmpty(_compareVersion) || string.Equals(_compareVersion, _sheetVersion, StringComparison.Ordinal))
+            return selected;
+
+        return EldritchSheetDiff.Build(selected, EldritchNoteStore.MarkdownFor(profile, _compareVersion));
+    }
+
+    private void SetEldritchChrome(bool show)
+    {
+        Visibility visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        VersionLabel.Visibility = visibility;
+        VersionBox.Visibility = visibility;
+        CompareLabel.Visibility = visibility;
+        CompareBox.Visibility = visibility;
+    }
+
+    private void VersionBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_filling || VersionBox.SelectedItem is not SheetChoice choice || choice.Version is null)
+            return;
+        _sheetVersion = choice.Version;
+        _compareTouched = false;
+        ShowSelected();
+    }
+
+    private void CompareBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_filling || CompareBox.SelectedItem is not SheetChoice choice || _shown < 0 || _shown >= _profiles.Count || !IsEldritch(_profiles[_shown]))
+            return;
+        _compareTouched = true;
+        _compareVersion = choice.Version ?? "";
+        _markdown = EldritchBody(_profiles[_shown]);
+        if (!_editing)
+        {
+            Status.Text = string.IsNullOrEmpty(_compareVersion)
+                ? "Preview — double-click to edit. Copy uses plain text."
+                : $"Comparing {EldritchNoteStore.Display(_sheetVersion)} with {EldritchNoteStore.Display(_compareVersion)}. Struck lines are not in {EldritchNoteStore.Display(_sheetVersion)}.";
+            ShowDocument();
+        }
     }
 
     private bool EnsureEldritchNote()
@@ -270,6 +376,7 @@ public partial class NotesPage : UserControl
             Id = EldritchImplicitsNote.Id,
             Name = name,
             Markdown = EldritchImplicitsNote.Markdown,
+            Sheets = [new EldritchSheetCopy { Version = "", Markdown = EldritchImplicitsNote.Markdown }],
         });
         return true;
     }
@@ -313,6 +420,8 @@ public partial class NotesPage : UserControl
         }
 
         bool viewing = _shown >= 0 && _shown < _profiles.Count && IsEldritch(_profiles[_shown]);
+        _sheetVersion = "";
+        _compareTouched = false;
         string select = CurrentName();
         if (viewing && _editing)
         {
@@ -359,6 +468,16 @@ public partial class NotesPage : UserControl
     {
         if (_editing)
             return;
+        if (_shown >= 0 && _shown < _profiles.Count && IsEldritch(_profiles[_shown]) && !string.IsNullOrEmpty(_compareVersion))
+        {
+            _compareTouched = true;
+            _compareVersion = "";
+            _filling = true;
+            CompareBox.SelectedItem = new SheetChoice(null);
+            _filling = false;
+            _markdown = EldritchNoteStore.MarkdownFor(_profiles[_shown], _sheetVersion);
+        }
+
         _editing = true;
         Editor.Text = _markdown;
         Editor.Visibility = Visibility.Visible;
@@ -374,11 +493,7 @@ public partial class NotesPage : UserControl
         if (_editing)
         {
             _markdown = Editor.Text;
-            if (_shown >= 0 && _shown < _profiles.Count)
-            {
-                _profiles[_shown].Markdown = _markdown;
-                UserConfigFile.UpdateNotesMarkdown(_profiles[_shown].Name, _markdown);
-            }
+            SaveShown(_markdown);
         }
 
         _editing = false;
@@ -394,8 +509,35 @@ public partial class NotesPage : UserControl
     {
         if (!_editing || _shown < 0 || _shown >= _profiles.Count)
             return;
-        _profiles[_shown].Markdown = Editor.Text;
-        UserConfigFile.UpdateNotesMarkdown(_profiles[_shown].Name, Editor.Text);
+        SaveShown(Editor.Text);
+    }
+
+    private void SaveShown(string markdown)
+    {
+        if (_shown < 0 || _shown >= _profiles.Count)
+            return;
+
+        NotesProfileConfig profile = _profiles[_shown];
+        if (IsEldritch(profile))
+        {
+            profile.Sheets ??= [];
+            EldritchSheetCopy? sheet = profile.Sheets.FirstOrDefault(item =>
+                string.Equals(item.Version, _sheetVersion, StringComparison.Ordinal));
+            if (sheet is null)
+            {
+                sheet = new EldritchSheetCopy { Version = _sheetVersion };
+                profile.Sheets.Add(sheet);
+            }
+
+            sheet.Markdown = markdown;
+            EldritchNoteStore.Normalize(profile);
+        }
+        else
+        {
+            profile.Markdown = markdown;
+        }
+
+        UserConfigFile.UpdateNotesProfiles(_notes.ActiveProfileName, _profiles);
     }
 
     public void Release()
@@ -410,6 +552,18 @@ public partial class NotesPage : UserControl
         }
         _webReady = false;
         Preview.Dispose();
+    }
+
+    private sealed class SheetChoice(string? version)
+    {
+        public string? Version { get; } = version;
+
+        public override string ToString() => Version is null ? "Off" : EldritchNoteStore.Display(Version);
+
+        public override bool Equals(object? obj) =>
+            obj is SheetChoice other && string.Equals(Version, other.Version, StringComparison.Ordinal);
+
+        public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Version ?? "\u0001off");
     }
 
     private void ShowDocument()

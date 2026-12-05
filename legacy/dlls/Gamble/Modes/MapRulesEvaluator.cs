@@ -84,8 +84,8 @@ namespace PoE.dlls.Gamble.Modes
             if (!CheckStats(itemContent, rules))
                 return new MapRulesResult(true, isRare, isCorrupted, modCount, affixModCount, MapRuleFailure.Stats, false);
 
-            var include = rules.Where(x => x.Priority >= 1).ToList();
-            var exclude = rules.Where(x => x.Priority <= -1).ToList();
+            var include = rules.Where(x => x.Role == RuleRole.Include).ToList();
+            var exclude = rules.Where(x => x.Role == RuleRole.Exclude).ToList();
             int includeCount = 0;
 
             foreach (var mod in modifiers)
@@ -120,7 +120,7 @@ namespace PoE.dlls.Gamble.Modes
         private static bool CheckStats(string itemContent, IReadOnlyList<Rule> rules)
         {
             var statRules = rules
-                .Where(x => x.Priority > -1 && x.Priority < 1 && !string.IsNullOrEmpty(x.Content))
+                .Where(x => x.Role == RuleRole.Stat && !string.IsNullOrEmpty(x.Content))
                 .ToList();
 
             if (statRules.Count == 0)

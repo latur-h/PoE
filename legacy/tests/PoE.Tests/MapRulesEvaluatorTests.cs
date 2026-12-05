@@ -55,7 +55,7 @@ public class MapRulesEvaluatorTests
     {
         var rules = new List<Rule>
         {
-            new(0, ModifierType.Any, 0, "q99r99ps99"),
+            new(RuleRole.Stat, ModifierType.Any, 0, "q99r99ps99"),
         };
 
         var result = MapRulesEvaluator.Evaluate(SixModMapWithAugmentedStats, rules, logMods: false);
@@ -67,11 +67,25 @@ public class MapRulesEvaluatorTests
     }
 
     [Fact]
+    public void Evaluate_ignores_none_line_even_when_text_looks_like_a_stat()
+    {
+        var rules = new List<Rule>
+        {
+            new(RuleRole.None, ModifierType.Any, 0, "q99r99ps99"),
+        };
+
+        var result = MapRulesEvaluator.Evaluate(SixModMapWithAugmentedStats, rules, logMods: false);
+
+        Assert.Equal(MapRuleFailure.None, result.Failure);
+        Assert.True(result.RulesPassed);
+    }
+
+    [Fact]
     public void Evaluate_affixes_stat_rule_requires_minimum_affix_count()
     {
         var rules = new List<Rule>
         {
-            new(0, ModifierType.Prefix, 0, "affixes:8;"),
+            new(RuleRole.Stat, ModifierType.Prefix, 0, "affixes:8;"),
         };
 
         var result = MapRulesEvaluator.Evaluate(SixModMapWithAugmentedStats, rules, logMods: false);
@@ -83,7 +97,7 @@ public class MapRulesEvaluatorTests
     [Fact]
     public void MapCorruptRulesHelper_adds_eight_affix_rule_when_enabled()
     {
-        var rules = new List<Rule> { new(1, ModifierType.Prefix, 0, "foo") };
+        var rules = new List<Rule> { new(RuleRole.Include, ModifierType.Prefix, 0, "foo") };
 
         var augmented = MapCorruptRulesHelper.RulesForPostCorruptEvaluation(rules, requireEightAffixes: true);
 

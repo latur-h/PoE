@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using PoE.dlls.Gamble;
 using PoE.dlls.Settings.Macros;
 
 namespace PoE.Config;
@@ -155,7 +156,7 @@ public static class UserConfigFile
                     nodes.Add(item);
                 }
                 var rule = rules[i];
-                item["Priority"] = JsonValue.Create(rule.Priority);
+                item["Role"] = rule.Role.ToString();
                 item["ItemTypeFilter"] = rule.ItemTypeFilter ?? "";
                 item["Tier"] = rule.Tier;
                 item["Content"] = rule.Content ?? "";
@@ -314,6 +315,17 @@ public static class UserConfigFile
                 match["Id"] = profile.Id ?? "";
                 match["Pinned"] = profile.Pinned;
                 match["SheetVersion"] = profile.SheetVersion ?? "";
+                var sheets = new JsonArray();
+                foreach (EldritchSheetCopy sheet in profile.Sheets ?? [])
+                {
+                    sheets.Add(new JsonObject
+                    {
+                        ["Version"] = sheet.Version ?? "",
+                        ["Markdown"] = sheet.Markdown ?? "",
+                    });
+                }
+
+                match["Sheets"] = sheets;
 
                 next.Add(match);
             }
@@ -567,7 +579,8 @@ public sealed class GamblePresetConfig
 
 public sealed class GambleRuleConfig
 {
-    public decimal Priority { get; set; }
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public RuleRole Role { get; set; } = RuleRole.None;
     public int ModifierType { get; set; }
     public string ItemTypeFilter { get; set; } = "";
     public int Tier { get; set; }
@@ -624,6 +637,7 @@ public sealed class NotesProfileConfig
     public string Markdown { get; set; } = "";
     public bool Pinned { get; set; }
     public string SheetVersion { get; set; } = "";
+    public List<EldritchSheetCopy> Sheets { get; set; } = [];
 
     public string Badge
     {
@@ -637,4 +651,10 @@ public sealed class NotesProfileConfig
     }
 
     public bool HasBadge => Badge.Length > 0;
+}
+
+public sealed class EldritchSheetCopy
+{
+    public string Version { get; set; } = "";
+    public string Markdown { get; set; } = "";
 }

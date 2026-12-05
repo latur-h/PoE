@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -151,7 +150,6 @@ public partial class GamblePage : UserControl
         RulesList.ItemsSource = rules.Select(rule => new RuleLine(
             roleWidth,
             !chromatic,
-            map,
             eldritch,
             modeKey,
             roles,
@@ -599,7 +597,6 @@ public partial class GamblePage : UserControl
 public sealed class RuleLine
 {
     private readonly GambleRuleConfig _source;
-    private readonly bool _map;
     private readonly bool _eldritch;
     private readonly string _modeKey;
     private readonly Action _changed;
@@ -613,7 +610,6 @@ public sealed class RuleLine
     public RuleLine(
         GridLength roleWidth,
         bool showRole,
-        bool map,
         bool eldritch,
         string modeKey,
         IReadOnlyList<string> roleOptions,
@@ -622,14 +618,13 @@ public sealed class RuleLine
     {
         RoleWidth = roleWidth;
         ShowRole = showRole;
-        _map = map;
         _eldritch = eldritch;
         _modeKey = modeKey;
         RoleOptions = roleOptions;
         Source = source;
         _source = source;
         _changed = changed;
-        _role = RoleOf(map, eldritch, source.Priority, source.Content);
+        _role = RuleRoleMapper.GetDisplayName(source.Role);
         _itemType = ModSpawnTagDisplay.GetDisplayName(source.ItemTypeFilter ?? "");
         _tier = source.Tier.ToString(CultureInfo.InvariantCulture);
         _influence = source.EldritchInfluence switch
@@ -669,7 +664,7 @@ public sealed class RuleLine
             _role = value;
             if (!_ready || !Enum.TryParse(_modeKey, out GambleType type))
                 return;
-            _source.Priority = RuleRoleMapper.ToPriority(type, RuleRoleMapper.FromDisplayName(type, value));
+            _source.Role = RuleRoleMapper.FromDisplayName(type, value);
             _changed();
         }
     }
@@ -736,38 +731,4 @@ public sealed class RuleLine
         }
     }
 
-    private static string RoleOf(bool map, bool eldritch, decimal priority, string? content)
-    {
-        if (priority <= -1)
-            return "Exclude";
-        if (priority >= 1 || (eldritch && priority == 0))
-            return map ? "Include" : "Required";
-        if (priority > 0)
-            return map ? "None" : "Optional";
-        if (map && LooksLikeStat(content))
-            return "Stat";
-        return "None";
-    }
-
-    private static bool LooksLikeStat(string? content)
-    {
-        if (string.IsNullOrWhiteSpace(content))
-            return false;
-        var trimmed = content.Trim();
-        return CompactStatRuleRegex.IsMatch(trimmed)
-            || MoreStatRuleRegex.IsMatch(trimmed)
-            || ModCountStatRuleRegex.IsMatch(trimmed);
-    }
-
-    private static readonly Regex CompactStatRuleRegex = new(
-        @"q\d+r\d+ps\d+",
-        RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
-
-    private static readonly Regex MoreStatRuleRegex = new(
-        @".*?:\d+(?>;|$)",
-        RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
-
-    private static readonly Regex ModCountStatRuleRegex = new(
-        @"^(?'kind'mods|affixes):(?'min'\d+);?$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
 }

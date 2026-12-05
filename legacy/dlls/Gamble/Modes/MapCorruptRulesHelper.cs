@@ -16,7 +16,7 @@ namespace PoE.dlls.Gamble.Modes
                 return rules.ToList();
 
             var augmented = rules.ToList();
-            augmented.Add(new Rule(0, ModifierType.Prefix, 0, EightAffixStatRule));
+            augmented.Add(new Rule(RuleRole.Stat, ModifierType.Prefix, 0, EightAffixStatRule));
             return augmented;
         }
     }
